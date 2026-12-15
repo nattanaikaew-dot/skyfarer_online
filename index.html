@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skyfarer Online · Asset Checker (23 รายการ)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; background: #f0f8ff; color: #17324d; }
+    h1 { margin-bottom: 4px; }
+    .url-box { background: #fff; padding: 12px 16px; border-radius: 12px; border: 2px solid #bfe3f5; margin: 14px 0 22px; }
+    code { background: #e6f4fc; padding: 2px 6px; border-radius: 6px; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .card { background: #fff; border-radius: 12px; padding: 10px; border: 2px solid #dbeafe; text-align: center; }
+    .card.ok { border-color: #22c55e; }
+    .card.missing { border-color: #fca5a5; opacity: 0.78; }
+    .thumb { height: 100px; display: grid; place-items: center; background: repeating-conic-gradient(#f1f5f9 0% 25%, #fff 0% 50%) 50% / 16px 16px; border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+    .thumb img { max-width: 100%; max-height: 96px; object-fit: contain; }
+    .status { font-size: 0.8rem; font-weight: 700; }
+    .ok .status { color: #15803d; }
+    .missing .status { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <h1>Skyfarer Online — ตรวจสอบไฟล์รูปภาพ (GitHub Pages)</h1>
+  <div class="url-box">
+    วางค่านี้ในไฟล์ <code>Data.html</code> ของ Google Apps Script:<br>
+    <code id="baseUrl"></code>
+  </div>
+  <div id="sections"></div>
+  <script>
+    const base = location.href.replace(/\/index\.html$/, '').replace(/\/+$/, '');
+    document.getElementById('baseUrl').textContent = `const ASSET_URL = '${base}';`;
+    const GROUPS = [
+      ['1. ฉากแผนที่ (3 ภาพ)', ['map_town', 'map_forest', 'map_sky'], ['.jpg', '.png', '.jpeg', '.webp']],
+      ['2. มอนสเตอร์ (7 ตัว)', ['mob_puffball', 'mob_mushcap', 'mob_rockling', 'mob_thornback', 'mob_emberling', 'mob_golem', 'mob_drake'], ['.png', '.jpg', '.webp']],
+      ['3. ตัวละคร (5 อาชีพหลัก)', ['hero_novice', 'hero_fighter', 'hero_scout', 'hero_acolyte', 'hero_mage'], ['.png', '.jpg', '.webp']],
+      ['4. ไอคอนไอเทม (8 ชิ้น)', ['item_potion', 'item_wsword', 'item_isword', 'item_larmor', 'item_iarmor', 'item_jelly', 'item_spore', 'item_stone'], ['.png', '.jpg', '.webp']]
+    ];
+    const root = document.getElementById('sections');
+    GROUPS.forEach(([title, keys, exts]) => {
+      const h2 = document.createElement('h2');
+      h2.textContent = title;
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+      keys.forEach(key => {
+        const card = document.createElement('div');
+        card.className = 'card missing';
+        card.innerHTML = `<div class="thumb"><span>ยังไม่มีไฟล์</span></div><strong>${key}</strong><div class="status">❌ รออัปโหลด</div>`;
+        let i = 0;
+        const probe = new Image();
+        const next = () => {
+          if (i >= exts.length) return;
+          probe.src = `${base}/${key}${exts[i++]}`;
+        };
+        probe.onload = () => {
+          card.className = 'card ok';
+          card.querySelector('.thumb').replaceChildren(probe);
+          card.querySelector('.status').textContent = `✅ พร้อมใช้ (${probe.naturalWidth}×${probe.naturalHeight})`;
+        };
+        probe.onerror = next;
+        next();
+        grid.append(card);
+      });
+      root.append(h2, grid);
+    });
+  </script>
+</body>
+</html>
