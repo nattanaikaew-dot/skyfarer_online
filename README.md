@@ -57,3 +57,29 @@
 - **บัฟ** มีออร่าค้างตลอดเวลาบัฟและกะพริบเมื่อใกล้หมด: War Cry (เปลวแดง), Swift Step (เส้นความเร็ว), Shadow Step (ควันม่วง),
   Shield Wall (โล่หกเหลี่ยม), Mana Shield (โดมเวท), Blessing (ประกายทอง), Sanctuary (วงศักดิ์สิทธิ์และเสาแสง), Focus Stance
 - เพิ่มสกิลใหม่: ใส่ชื่อสกิลลงในตาราง `SKILL_FX` ใน `Index.html` (ถ้าไม่ใส่ จะใช้เอฟเฟกต์พื้นฐานตามประเภทสกิลให้เอง)
+---
+
+## 🛡️ คู่มือการดูแลระบบฝั่ง Admin (Google Sheets & Apps Script)
+
+### 1. โครงสร้างชีตฐานข้อมูล (`SPREADSHEET_ID`)
+เมื่อรันฟังก์ชัน `setup()` ใน Apps Script Editor ระบบจะสร้าง/อัปเดตหัวคอลัมน์ให้ครบทุกชีตโดยไม่ลบข้อมูลเดิม:
+* **`Users`**: `userId`, `username`, `passwordHash`, `salt`, `createdAt`
+* **`Characters`**: `userId`, `name`, `job`, `level`, `exp`, `str`, `sta`, `dex`, `int`, `statPoint`, `gold`, `map`, `lastSave`, `progressionJson`
+* **`Inventory`**: `userId`, `itemsJson`, `equipJson`, `upgradesJson`
+* **`Quests`**: `userId`, `questIndex`, `progress`
+* **`Chat`**: `time`, `name`, `message`
+* **`AdminLogs`**: บันทึกประวัติการสั่งงานของผู้ดูแลระบบ (`timestamp`, `adminEmail`, `action`, `target`, `detail`)
+
+### 2. วิธีใช้งานเครื่องมือ Admin (`Admin.gs`)
+* **ผ่านเมนูบน Google Sheet (`onOpen`):** เปิดไฟล์ Google Sheet ฐานข้อมูล จะพบเมนู **🛡️ Skyfarer Admin** สำหรับรัน `setup` ตรวจสอบชีต, ล้างแคช `ranking`/`chat` และดูรายชื่อผู้เล่นใน Log
+* **ผ่าน Apps Script Editor (เลือกฟังก์ชันแล้วกด Run):**
+  * `adminSyncSheetsAndAudit()` — ตรวจสอบและสร้างหัวคอลัมน์ + ชีต `AdminLogs` ให้ครบ
+  * `adminSetCharacterGold("ชื่อตัวละคร", 5000)` — ปรับ Gold ของผู้เล่นและล้างแคชอันดับ
+  * `adminSetCharacterLevel("ชื่อตัวละคร", 25)` — ปรับเลเวลผู้เล่น พร้อมรีเซ็ตค่าฐาน `5` และคืนแต้ม `statPoint` ให้ตรงตามเลเวล
+  * `adminModifyCharacterItem("ชื่อตัวละคร", "sppotion", 10)` — เพิ่ม/ลดจำนวนไอเทมใน `itemsJson` (ใช้ค่าติดลบเพื่อหักออก)
+  * `adminClearChatCache()` — ล้างแคชอันดับและแชททันที
+
+### 3. ข้อควรระวังในการแก้ข้อมูลบนชีตโดยตรง
+* **ห้ามแก้ `userId` หรือ `passwordHash`/`salt` โดยไม่จำเป็น** เพราะใช้ผูกความสัมพันธ์ระหว่าง `Characters`, `Inventory` และ `Quests`
+* **คอลัมน์ JSON (`itemsJson`, `equipJson`, `upgradesJson`, `progressionJson`)** ต้องคงรูปแบบ JSON ที่ถูกต้อง (เช่น `{}` หรือ `{"potion":3}`) หากคีย์ไม่ตรงกับ `ITEMS` ใน `Items.gs` ระบบจะกรองออกอัตโนมัติ
+* หลังแก้ไขโค้ด `.gs` / `.html` ต้องกด **Save** และ **Deploy > Manage deployments > แก้ไข > New version > Deploy** ทุกครั้งเพื่อให้ Web App ใช้โค้ดล่าสุด

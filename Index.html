@@ -4354,6 +4354,12 @@ let activeSideTab = 'char';
     c.items = c.items || { potion: 3 };
     c.equip = c.equip || {};
     c.upgrades = c.upgrades && typeof c.upgrades === 'object' ? c.upgrades : {};
+    const pSrc = (raw && raw.progression && typeof raw.progression === 'object') ? raw.progression : {};
+    c.skillTree = Object.assign({}, pSrc.skillTree || c.skillTree || {});
+    c.passives = Array.isArray(pSrc.passives) ? pSrc.passives.slice() : (Array.isArray(c.passives) ? c.passives.slice() : ['ps_vitality']);
+    c.titleId = pSrc.titleId || c.titleId || 'novice_t';
+    c.traitId = pSrc.traitId || c.traitId || 'balanced';
+    c.statPresets = Object.assign({}, pSrc.statPresets || c.statPresets || {});
     return c;
   }
 
@@ -4389,6 +4395,7 @@ let activeSideTab = 'char';
       items: Game.c.items,
       equip: Game.c.equip,
       upgrades: Game.c.upgrades || {},
+      progression: typeof buildProgressionPayload === 'function' ? buildProgressionPayload(Game.c) : null,
       quest: Game.c.quest
     };
   }

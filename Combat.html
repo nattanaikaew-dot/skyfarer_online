@@ -165,6 +165,17 @@
     if (typeof renderCharacterProgressionBox === 'function') renderCharacterProgressionBox();
   }
 
+function buildProgressionPayload(c) {
+    if (!c) return null;
+    return {
+      skillTree: c.skillTree && typeof c.skillTree === 'object' ? c.skillTree : {},
+      passives: Array.isArray(c.passives) ? c.passives : ['ps_vitality'],
+      titleId: c.titleId || 'novice_t',
+      traitId: c.traitId || 'balanced',
+      statPresets: c.statPresets && typeof c.statPresets === 'object' ? c.statPresets : {}
+    };
+  }
+
   /** เซฟเบื้องหลัง ไม่หยุดเกม; รองรับทั้งโหมด Offline (localStorage) และโหมดเชื่อมต่อเซิร์ฟเวอร์ (Google Sheets) */
   Game.save = function (done) {
     if (Game.saving) {
@@ -199,6 +210,13 @@
         if (res && typeof res === 'object') {
           if (res.equip) Game.c.equip = res.equip;
           if (res.upgrades) Game.c.upgrades = res.upgrades;
+          if (res.progression && typeof res.progression === 'object') {
+            Game.c.skillTree = res.progression.skillTree || Game.c.skillTree || {};
+            Game.c.passives = res.progression.passives || Game.c.passives || ['ps_vitality'];
+            Game.c.titleId = res.progression.titleId || Game.c.titleId || 'novice_t';
+            Game.c.traitId = res.progression.traitId || Game.c.traitId || 'balanced';
+            Game.c.statPresets = res.progression.statPresets || Game.c.statPresets || {};
+          }
         }
         if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
         $('message').textContent = '☁️ บันทึกข้อมูลลงเซิร์ฟเวอร์เรียบร้อย';
@@ -220,7 +238,7 @@
       })
       .saveCharacter(token, {
         job, level, exp, gold, str, sta, dex, int, statPoint,
-        map: Game.map, loot, used, usedItems: Game.usedItems || {}, equip: Game.c.equip, questProgress: Game.c.quest.progress
+        map: Game.map, loot, used, usedItems: Game.usedItems || {}, equip: Game.c.equip, questProgress: Game.c.quest.progress, progression: buildProgressionPayload(Game.c)
       });
   };
 </script>

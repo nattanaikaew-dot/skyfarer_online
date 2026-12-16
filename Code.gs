@@ -3,7 +3,7 @@ const SPREADSHEET_ID = '1RXP_mPFgAYN4HvT23upCZfnQZ9x27jdtAZJKybX9Y54';
 const SHEETS = {
   Users: ['userId', 'username', 'passwordHash', 'salt', 'createdAt'],
   Characters: ['userId', 'name', 'job', 'level', 'exp', 'str', 'sta', 'dex', 'int',
-               'statPoint', 'gold', 'map', 'lastSave'],
+               'statPoint', 'gold', 'map', 'lastSave', 'progressionJson'],
   Inventory: ['userId', 'itemsJson', 'equipJson', 'upgradesJson'],
   Quests: ['userId', 'questIndex', 'progress'],
   Chat: ['time', 'name', 'message']

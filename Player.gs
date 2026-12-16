@@ -97,16 +97,114 @@ function createCharacter(token, name, importSnapshot) {
       }
     }
 
+    const initProg = sanitizeProgression_(importSnapshot && importSnapshot.progression, baseData.level);
     const data = Object.assign({ userId: userId, name: name, lastSave: new Date() }, baseData);
     getSheet_('Characters').appendRow(SHEETS.Characters.map(function (h) { return data[h]; }));
     writeInventory_(userId, initInv);
     writeQuest_(userId, initQuest);
+    writeProgression_(userId, initProg, baseData.level);
     CacheService.getScriptCache().remove('ranking');
     return findCharacter_(userId);
   });
 }
 
 /** คืนเฉพาะข้อมูลที่ client ต้องใช้ (Date ส่งผ่าน google.script.run ไม่ได้) */
+function defaultProgression_() {
+  return {
+    skillTree: {},
+    passives: ['ps_vitality'],
+    titleId: 'novice_t',
+    traitId: 'balanced',
+    statPresets: {}
+  };
+}
+
+function sanitizeProgression_(raw, level) {
+  const base = defaultProgression_();
+  if (!raw || typeof raw !== 'object') return base;
+  const lv = Math.max(1, Math.min(200, Math.floor(Number(level) || 1)));
+  const expectedPool = 20 + (lv - 1) * 3;
+  const maxTreePts = Math.floor((lv - 1) / 2) + 1;
+
+  const cleanTree = {};
+  let spentTree = 0;
+  if (raw.skillTree && typeof raw.skillTree === 'object') {
+    Object.keys(raw.skillTree).forEach(function (nid) {
+      if (!/^[a-zA-Z0-9_]{1,32}$/.test(nid)) return;
+      const pts = Math.max(0, Math.min(3, Math.floor(Number(raw.skillTree[nid]) || 0)));
+      if (pts > 0 && spentTree + pts <= maxTreePts) {
+        cleanTree[nid] = pts;
+        spentTree += pts;
+      }
+    });
+  }
+
+  const cleanPassives = Array.isArray(raw.passives)
+    ? raw.passives.filter(function (pid) { return typeof pid === 'string' && /^[a-zA-Z0-9_]{1,32}$/.test(pid); }).slice(0, 12)
+    : base.passives;
+
+  const titleId = (typeof raw.titleId === 'string' && /^[a-zA-Z0-9_]{1,32}$/.test(raw.titleId))
+    ? raw.titleId : base.titleId;
+
+  const traitId = (typeof raw.traitId === 'string' && /^[a-zA-Z0-9_]{1,32}$/.test(raw.traitId))
+    ? raw.traitId : base.traitId;
+
+  const cleanPresets = {};
+  if (raw.statPresets && typeof raw.statPresets === 'object') {
+    ['1', '2'].forEach(function (slot) {
+      const pr = raw.statPresets[slot];
+      if (!pr || typeof pr !== 'object') return;
+      const sStr = Math.max(5, Math.floor(Number(pr.str) || 5));
+      const sSta = Math.max(5, Math.floor(Number(pr.sta) || 5));
+      const sDex = Math.max(5, Math.floor(Number(pr.dex) || 5));
+      const sInt = Math.max(5, Math.floor(Number(pr.int) || 5));
+      const sPt  = Math.max(0, Math.floor(Number(pr.statPoint) || 0));
+      if (sStr + sSta + sDex + sInt + sPt === expectedPool) {
+        cleanPresets[slot] = { str: sStr, sta: sSta, dex: sDex, int: sInt, statPoint: sPt };
+      }
+    });
+  }
+
+  return {
+    skillTree: cleanTree,
+    passives: cleanPassives,
+    titleId: titleId,
+    traitId: traitId,
+    statPresets: cleanPresets
+  };
+}
+
+function parseProgressionCell_(rawVal, level) {
+  if (!rawVal) return defaultProgression_();
+  try {
+    const parsed = typeof rawVal === 'string' ? JSON.parse(rawVal) : rawVal;
+    return sanitizeProgression_(parsed, level);
+  } catch (e) {
+    return defaultProgression_();
+  }
+}
+
+function ensureProgressionColumn_(sheet) {
+  const lastCol = Math.max(1, sheet.getLastColumn());
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  let colIdx = headers.indexOf('progressionJson');
+  if (colIdx < 0) {
+    colIdx = headers.length;
+    sheet.getRange(1, colIdx + 1).setValue('progressionJson');
+  }
+  return colIdx + 1;
+}
+
+function writeProgression_(userId, progObj, level) {
+  const rows = readRows_('Characters');
+  const index = rows.findIndex(function (r) { return r.userId === userId; });
+  if (index < 0) return;
+  const sheet = getSheet_('Characters');
+  const col = ensureProgressionColumn_(sheet);
+  const clean = sanitizeProgression_(progObj, level);
+  sheet.getRange(index + 2, col).setValue(JSON.stringify(clean));
+}
+
 function findCharacter_(userId) {
   const c = readRows_('Characters').find(function (row) { return row.userId === userId; });
   if (!c) return null;
@@ -120,9 +218,11 @@ function findCharacter_(userId) {
   c.gold = Number(c.gold) || 0;
   c.job = ALL_JOBS.indexOf(c.job) >= 0 ? String(c.job) : 'Novice';
   c.map = ['town', 'forest', 'sky'].indexOf(c.map) >= 0 ? String(c.map) : 'town';
-  Object.assign(c, readInventory_(userId), { itemDefs: ITEMS, craftRecipes: CRAFT_RECIPES, upgradeRules: UPGRADE_RULES, setDefs: SETS, quests: QUESTS, quest: readQuest_(userId) });
+  const prog = parseProgressionCell_(c.progressionJson, c.level);
+  Object.assign(c, readInventory_(userId), { itemDefs: ITEMS, craftRecipes: CRAFT_RECIPES, upgradeRules: UPGRADE_RULES, setDefs: SETS, quests: QUESTS, quest: readQuest_(userId), progression: prog, skillTree: prog.skillTree, passives: prog.passives, titleId: prog.titleId, traitId: prog.traitId, statPresets: prog.statPresets });
   delete c.userId;
   delete c.lastSave;
+  delete c.progressionJson;
   return c;
 }
 
@@ -218,6 +318,11 @@ function saveCharacter(token, input) {
       .setValues([SHEETS.Characters.map(function (h) { return next[h]; })]);
     writeInventory_(userId, inv);
     writeQuest_(userId, quest);
+    let savedProg = parseProgressionCell_(old.progressionJson, next.level);
+    if (input && input.progression && typeof input.progression === 'object') {
+      savedProg = sanitizeProgression_(input.progression, next.level);
+      writeProgression_(userId, savedProg, next.level);
+    }
     if (next.level !== old.level || next.job !== old.job) {
       CacheService.getScriptCache().remove('ranking');
     }
@@ -229,7 +334,8 @@ function saveCharacter(token, input) {
       equip: inv.equip,
       upgrades: inv.upgrades,
       quest: quest,
-      job: next.job
+      job: next.job,
+      progression: savedProg
     };
   });
 }
