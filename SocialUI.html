@@ -1,0 +1,516 @@
+<script>
+  let activeSideTab = 'char';
+  let lastChatSignature = '';
+  let unreadChatCount = 0;
+
+  function switchSideTab(tabName) {
+    activeSideTab = tabName;
+    document.querySelectorAll('[data-side-tab]').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-side-tab') === tabName);
+    });
+    document.querySelectorAll('[data-tab-pane]').forEach(pane => {
+      pane.hidden = pane.getAttribute('data-tab-pane') !== tabName;
+    });
+    if (tabName === 'social') {
+      unreadChatCount = 0;
+      syncUnreadBadge();
+      refreshChat(true);
+      refreshRanking();
+    } else if (tabName === 'forge') {
+      if (typeof renderForgePanel === 'function') renderForgePanel();
+    } else if (tabName === 'bag') {
+      updateBag();
+    } else if (tabName === 'server' && typeof renderServerAccountPane === 'function') {
+      renderServerAccountPane();
+    }
+  }
+
+  function syncUnreadBadge() {
+    const badge = $('chatUnreadBadge');
+    if (!badge) return;
+    if (unreadChatCount > 0) {
+      badge.textContent = unreadChatCount > 9 ? '9+' : String(unreadChatCount);
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+  }
+
+  function hasGasServer() {
+    return typeof google !== 'undefined' && Boolean(google.script && google.script.run);
+  }
+
+  function updateQuest() {
+    const c = Game.c;
+    if (!c || !c.quests || !c.quest) return;
+    const idx = Math.max(0, Math.min(c.quests.length - 1, c.quest.index || 0));
+    const def = c.quests[idx];
+    if (!def) return;
+    const done = c.quest.progress >= def.goal;
+    $('quest').replaceChildren();
+    const span = document.createElement('span');
+    span.textContent = `📜 เควส: ล่า ${def.target} (${c.quest.progress}/${def.goal}) · รางวัล ${def.gold}G + ยา ×${def.potion}`;
+    $('quest').append(span);
+    if (done) $('quest').append(itemButton('🎁 รับรางวัล', claimReward));
+  }
+
+  function countQuestKill(name) {
+    const c = Game.c;
+    if (!c || !c.quests || !c.quest) return;
+    const idx = Math.max(0, Math.min(c.quests.length - 1, c.quest.index || 0));
+    const def = c.quests[idx];
+    if (!def || def.target !== name || c.quest.progress >= def.goal) return;
+    c.quest.progress++;
+    if (c.quest.progress === def.goal) $('message').textContent = '🎉 เควสสำเร็จ! กดรับรางวัลได้เลย';
+  }
+
+  function claimReward() {
+    if (Game.trading) return;
+    if (typeof token !== 'string' || !token || !hasGasServer()) {
+      const c = Game.c, def = c.quests[c.quest.index];
+      if (!def || c.quest.progress < def.goal) return;
+      c.gold += def.gold;
+      c.items.potion = (c.items.potion || 0) + def.potion;
+      c.quest = { index: Math.min(c.quest.index + 1, c.quests.length - 1), progress: 0 };
+      Game.dirty = true;
+      sfx('coin');
+      if (typeof saveBypassLocal === 'function') saveBypassLocal();
+      $('message').textContent = `ได้รับรางวัลเควส +${def.gold}G และยา ×${def.potion}`;
+      if (typeof renderMonsterFilterChips === 'function') renderMonsterFilterChips();
+      return updateUI();
+    }
+    Game.trading = true;
+    Game.dirty = true;
+    Game.save(ok => {
+      if (!ok) { Game.trading = false; return; }
+      Game.saving = true;
+      const finish = text => {
+        Game.saving = Game.trading = false;
+        $('message').textContent = text;
+        if (typeof renderMonsterFilterChips === 'function') renderMonsterFilterChips();
+        updateUI();
+      };
+      google.script.run
+        .withSuccessHandler(reward => {
+          Game.c.gold = typeof reward.totalGold === 'number' ? reward.totalGold : (Game.c.gold + reward.gold);
+          Game.c.items.potion = (Game.c.items.potion || 0) + reward.potion;
+          Game.c.quest = reward.quest;
+          sfx('coin');
+          finish(`ได้รับรางวัลเควส +${reward.gold}G และยา ×${reward.potion}`);
+        })
+        .withFailureHandler(err => finish(err.message.replace(/^Error: /, '')))
+        .claimQuest(token);
+    });
+  }
+
+  function showChat(list) {
+    const box = $('chatLog');
+    if (!box) return;
+    const items = Array.isArray(list) ? list : [];
+    const sig = items.map(m => `${m.time || ''}|${m.name}:${m.message}`).join('\n');
+    if (sig && lastChatSignature && sig !== lastChatSignature && activeSideTab !== 'social') {
+      unreadChatCount++;
+      syncUnreadBadge();
+    }
+    lastChatSignature = sig;
+
+    if (!items.length) {
+      const p = document.createElement('p');
+      p.className = 'chat-msg';
+      p.style.color = '#64748b';
+      p.textContent = 'ยังไม่มีข้อความแชทในเซิร์ฟเวอร์ เริ่มทักทายคนแรกได้เลย!';
+      box.replaceChildren(p);
+      return;
+    }
+
+    box.replaceChildren(...items.map(m => {
+      const p = document.createElement('p');
+      p.className = 'chat-msg';
+      if (m.time) {
+        const tm = document.createElement('span');
+        tm.className = 'chat-time';
+        tm.textContent = `[${m.time}]`;
+        p.append(tm);
+      }
+      const author = document.createElement('span');
+      author.className = 'chat-author';
+      author.textContent = `${m.name}:`;
+      p.append(author, document.createTextNode(' ' + m.message));
+      return p;
+    }));
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function refreshChat(force) {
+    if (!Game.running || document.hidden) return;
+    if (!force && activeSideTab !== 'social') return;
+    if (!hasGasServer()) {
+      return showChat([{ time: 'LOCAL', name: 'ระบบ', message: 'รันบนเบราว์เซอร์จำลอง — เมื่อ Deploy บน Apps Script จะดึงแชทจริงจาก Google Sheets' }]);
+    }
+    google.script.run
+      .withSuccessHandler(showChat)
+      .withFailureHandler(() => {})
+      .getChat();
+  }
+
+  function sendMessage() {
+    const input = $('chatInput');
+    if (!input) return;
+    const message = input.value.trim();
+    if (!message) return;
+    if (typeof token !== 'string' || !token) {
+      $('message').textContent = 'กรุณาเข้าสู่ระบบในแท็บ "☁️ เซิร์ฟเวอร์" ก่อนส่งข้อความแชทออนไลน์';
+      switchSideTab('server');
+      return;
+    }
+    if (!hasGasServer()) return;
+    input.value = '';
+    google.script.run
+      .withSuccessHandler(showChat)
+      .withFailureHandler(err => {
+        input.value = message;
+        const msg = err && err.message ? err.message.replace(/^Error: /, '') : String(err);
+        if (msg.includes('SESSION_EXPIRED') && typeof handleSessionExpired === 'function') handleSessionExpired();
+        else $('message').textContent = msg;
+      })
+      .sendChat(token, message);
+  }
+
+  function renderRankingTable(list) {
+    const box = $('ranking');
+    if (!box) return;
+    const rows = Array.isArray(list) && list.length
+      ? list
+      : [{ name: Game.c.name, job: Game.c.job, level: Game.c.level, map: Game.map }];
+
+    const table = document.createElement('table');
+    table.className = 'rank-table';
+    const thead = document.createElement('thead');
+    thead.innerHTML = '<tr><th>#</th><th>ผู้เล่น</th><th>อาชีพ</th><th>Lv.</th></tr>';
+    const tbody = document.createElement('tbody');
+
+    rows.forEach((r, idx) => {
+      const tr = document.createElement('tr');
+      if (Game.c && r.name === Game.c.name) tr.className = 'me';
+      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : String(idx + 1);
+      const tdRank = document.createElement('td');
+      tdRank.textContent = medal;
+      const tdName = document.createElement('td');
+      tdName.textContent = r.name;
+      const tdJob = document.createElement('td');
+      tdJob.textContent = r.job;
+      const tdLv = document.createElement('td');
+      tdLv.textContent = String(r.level);
+      tr.append(tdRank, tdName, tdJob, tdLv);
+      tbody.append(tr);
+    });
+
+    table.append(thead, tbody);
+    box.replaceChildren(table);
+  }
+
+  function refreshRanking() {
+    if (!hasGasServer()) {
+      return renderRankingTable([{ name: Game.c.name, job: Game.c.job, level: Game.c.level, map: Game.map }]);
+    }
+    google.script.run
+      .withSuccessHandler(list => {
+        if (Array.isArray(list) && list.length) renderRankingTable(list);
+        else renderRankingTable([{ name: Game.c.name, job: Game.c.job, level: Game.c.level, map: Game.map }]);
+      })
+      .withFailureHandler(() => {
+        renderRankingTable([{ name: Game.c.name, job: Game.c.job, level: Game.c.level, map: Game.map }]);
+      })
+      .getRanking();
+  }
+
+  function ensureProgressionState(c) {
+    if (!c) return;
+    c.skillTree = c.skillTree && typeof c.skillTree === 'object' ? c.skillTree : {};
+    c.passives = Array.isArray(c.passives) ? c.passives : ['ps_vitality'];
+    c.titleId = c.titleId || 'novice_t';
+    c.traitId = c.traitId || 'balanced';
+    c.statPresets = c.statPresets && typeof c.statPresets === 'object' ? c.statPresets : {};
+  }
+
+  function applyStatReset() {
+    const c = Game.c;
+    if (!c || Game.trading) return;
+    const doReset = () => {
+      const level = Math.max(1, Number(c.level) || 1);
+      const totalPool = 20 + (level - 1) * 3;
+      c.str = 5;
+      c.sta = 5;
+      c.dex = 5;
+      c.int = 5;
+      c.statPoint = Math.max(0, totalPool - 20);
+      Game.hp = Math.min(maxHp(c), Game.hp);
+      Game.mp = Math.min(maxMp(c), Game.mp);
+      Game.dirty = true;
+      sfx('coin');
+      if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+      if ($('message')) $('message').textContent = `🔄 รีเซ็ตสเตตัสเรียบร้อย! คืนแต้มทั้งหมด ${c.statPoint} แต้ม`;
+      updateUI();
+    };
+
+    if (typeof token !== 'string' || !token || !hasGasServer()) {
+      doReset();
+      return;
+    }
+    Game.trading = true;
+    google.script.run
+      .withSuccessHandler(res => {
+        Game.trading = false;
+        if (res && typeof normalizeCharacterObj === 'function') {
+          Game.c = normalizeCharacterObj(res);
+          Game.hp = Math.min(maxHp(Game.c), Game.hp);
+          Game.mp = Math.min(maxMp(Game.c), Game.mp);
+        } else {
+          doReset();
+        }
+        if ($('message')) $('message').textContent = '☁️ รีเซ็ตสเตตัสและบันทึกลงเซิร์ฟเวอร์แล้ว';
+        updateUI();
+      })
+      .withFailureHandler(() => {
+        Game.trading = false;
+        doReset();
+      })
+      .resetStats(token);
+  }
+
+  function saveStatPreset(slot) {
+    const c = Game.c;
+    if (!c) return;
+    ensureProgressionState(c);
+    c.statPresets[slot] = {
+      str: c.str,
+      sta: c.sta,
+      dex: c.dex,
+      int: c.int,
+      statPoint: c.statPoint
+    };
+    if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+    sfx('coin');
+    if ($('message')) $('message').textContent = `📌 บันทึกชุดสเตตัส Preset ${slot} (${c.str}/${c.sta}/${c.dex}/${c.int}) แล้ว`;
+    renderCharacterProgressionBox();
+  }
+
+  function loadStatPreset(slot) {
+    const c = Game.c;
+    if (!c) return;
+    ensureProgressionState(c);
+    const p = c.statPresets[slot];
+    if (!p) {
+      if ($('message')) $('message').textContent = `ยังไม่ได้บันทึก Preset ${slot}`;
+      return;
+    }
+    const level = Math.max(1, Number(c.level) || 1);
+    const totalPool = 20 + (level - 1) * 3;
+    const sumStats = (p.str || 5) + (p.sta || 5) + (p.dex || 5) + (p.int || 5) + (p.statPoint || 0);
+    if (sumStats !== totalPool) {
+      if ($('message')) $('message').textContent = `Preset ${slot} ไม่ตรงกับเลเวลปัจจุบัน กดอัปเดต Preset ${slot} ใหม่ได้`;
+      return;
+    }
+    c.str = p.str;
+    c.sta = p.sta;
+    c.dex = p.dex;
+    c.int = p.int;
+    c.statPoint = p.statPoint;
+    Game.hp = Math.min(maxHp(c), Game.hp);
+    Game.mp = Math.min(maxMp(c), Game.mp);
+    Game.dirty = true;
+    sfx('coin');
+    if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+    if ($('message')) $('message').textContent = `⚡ สลับใช้ชุดสเตตัส Preset ${slot} แล้ว`;
+    updateUI();
+  }
+
+  function upgradeSkillTreeNode(nodeId) {
+    const c = Game.c;
+    if (!c || typeof SKILL_TREES === 'undefined') return;
+    ensureProgressionState(c);
+    const tree = SKILL_TREES[c.job];
+    if (!tree) return;
+    const avail = typeof availableSkillPoints === 'function' ? availableSkillPoints(c) : 0;
+    if (avail < 1) {
+      if ($('message')) $('message').textContent = 'แต้ม Skill Tree ไม่พอ (ได้รับเพิ่มทุก 2 เลเวล)';
+      return;
+    }
+    let foundNode = null, foundBranch = null;
+    ['tank', 'dps'].forEach(br => {
+      (tree[br] || []).forEach(n => {
+        if (n.id === nodeId) { foundNode = n; foundBranch = br; }
+      });
+    });
+    if (!foundNode || !foundBranch) return;
+    const curLv = Number(c.skillTree[nodeId] || 0);
+    if (curLv >= foundNode.maxLv) return;
+    const branchPts = (tree[foundBranch] || []).reduce((s, n) => s + Number(c.skillTree[n.id] || 0), 0);
+    if (branchPts < (foundNode.reqBranchPts || 0)) {
+      if ($('message')) $('message').textContent = `ต้องลงแต้มสาย ${foundBranch.toUpperCase()} อย่างน้อย ${foundNode.reqBranchPts} แต้มก่อน`;
+      return;
+    }
+    c.skillTree[nodeId] = curLv + 1;
+    Game.hp = Math.min(maxHp(c), Game.hp);
+    Game.dirty = true;
+    sfx('coin');
+    if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+    if ($('message')) $('message').textContent = `🌿 อัปเกรด ${foundNode.name} เป็น Lv.${curLv + 1} แล้ว`;
+    updateUI();
+  }
+
+  function resetSkillTreePoints() {
+    const c = Game.c;
+    if (!c) return;
+    c.skillTree = {};
+    Game.dirty = true;
+    sfx('coin');
+    if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+    if ($('message')) $('message').textContent = '🔄 รีเซ็ตแต้ม Skill Tree คืนครบทุกแต้มแล้ว';
+    updateUI();
+  }
+
+  function togglePassiveSkill(psId) {
+    const c = Game.c;
+    if (!c || typeof PASSIVE_SKILLS === 'undefined') return;
+    ensureProgressionState(c);
+    const ps = PASSIVE_SKILLS.find(x => x.id === psId);
+    if (!ps || (c.level || 1) < ps.reqLv) return;
+    const idx = c.passives.indexOf(psId);
+    if (idx >= 0) c.passives.splice(idx, 1);
+    else c.passives.push(psId);
+    Game.hp = Math.min(maxHp(c), Game.hp);
+    Game.dirty = true;
+    if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+    updateUI();
+  }
+
+  function renderCharacterProgressionBox() {
+    const box = $('charProgressionBox');
+    const c = Game.c;
+    if (!box || !c) return;
+    ensureProgressionState(c);
+
+    const frag = document.createDocumentFragment();
+
+    // 1. Stat Reset & Stat Preset
+    const statBox = document.createElement('div');
+    statBox.className = 'prog-box';
+    const sh = document.createElement('h4');
+    sh.innerHTML = '<span>⚖️ Stat Reset & Preset</span><button class="mini secondary" type="button" onclick="applyStatReset()">🔄 รีเซ็ตสเตตัส</button>';
+    statBox.append(sh);
+
+    const presetRow = document.createElement('div');
+    presetRow.className = 'prog-row-btns';
+    [1, 2].forEach(slot => {
+      const saved = c.statPresets[slot];
+      const lblLoad = saved ? `ใช้ Preset ${slot} (${saved.str}/${saved.sta}/${saved.dex}/${saved.int})` : `Preset ${slot} (ว่าง)`;
+      presetRow.append(
+        itemButton(lblLoad, () => loadStatPreset(slot), saved ? '' : 'secondary'),
+        itemButton(`เซฟ P${slot}`, () => saveStatPreset(slot), 'secondary')
+      );
+    });
+    statBox.append(presetRow);
+    frag.append(statBox);
+
+    // 2. Skill Tree (Tank vs DPS)
+    const tree = typeof SKILL_TREES !== 'undefined' ? SKILL_TREES[c.job] : null;
+    if (tree) {
+      const spAvail = typeof availableSkillPoints === 'function' ? availableSkillPoints(c) : 0;
+      const treeBox = document.createElement('div');
+      treeBox.className = 'prog-box';
+      const th = document.createElement('h4');
+      th.innerHTML = `<span>🌳 Skill Tree (Tank / DPS) · แต้มคงเหลือ: <b>${spAvail}</b></span><button class="mini secondary" type="button" onclick="resetSkillTreePoints()">รีเซ็ตทรี</button>`;
+      treeBox.append(th);
+
+      const grid = document.createElement('div');
+      grid.className = 'tree-branch-grid';
+      [
+        ['tank', '🛡️ สาย Tank'],
+        ['dps',  '⚔️ สาย DPS']
+      ].forEach(([brKey, brLabel]) => {
+        const col = document.createElement('div');
+        col.className = 'tree-col';
+        const brPts = (tree[brKey] || []).reduce((s, n) => s + Number(c.skillTree[n.id] || 0), 0);
+        const colTitle = document.createElement('div');
+        colTitle.className = 'tree-col-title';
+        colTitle.textContent = `${brLabel} (${brPts} แต้ม)`;
+        col.append(colTitle);
+
+        (tree[brKey] || []).forEach(node => {
+          const lv = Number(c.skillTree[node.id] || 0);
+          const lockedReq = brPts < (node.reqBranchPts || 0);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tree-node-btn';
+          btn.disabled = spAvail < 1 || lv >= node.maxLv || lockedReq;
+          btn.onclick = () => upgradeSkillTreeNode(node.id);
+          const reqTxt = lockedReq ? ` · ต้องมีแต้มสาย ${node.reqBranchPts}` : '';
+          btn.innerHTML = `<strong>${node.name} Lv.${lv}/${node.maxLv}</strong><br><span style="color:#475569;">${node.desc(Math.max(1, lv))}${reqTxt}</span>`;
+          col.append(btn);
+        });
+        grid.append(col);
+      });
+      treeBox.append(grid);
+      frag.append(treeBox);
+    }
+
+    // 3. Passive Skills + Title & Trait
+    if (typeof PASSIVE_SKILLS !== 'undefined') {
+      const psBox = document.createElement('div');
+      psBox.className = 'prog-box';
+      psBox.innerHTML = '<h4><span>✨ Passive Skill · ฉายา · ลักษณะนิสัย</span></h4>';
+
+      PASSIVE_SKILLS.forEach(ps => {
+        const unlocked = (c.level || 1) >= ps.reqLv;
+        const active = c.passives.includes(ps.id) && unlocked;
+        const row = document.createElement('div');
+        row.className = 'passive-chip';
+        row.innerHTML = `<div><strong>${ps.name}</strong> <small style="color:#64748b;">(Lv.${ps.reqLv}+)</small><br><span style="color:#475569;">${ps.desc}</span></div>`;
+        const btn = itemButton(
+          !unlocked ? `Lv.${ps.reqLv}` : (active ? 'เปิดอยู่' : 'ปิดอยู่'),
+          () => togglePassiveSkill(ps.id),
+          active ? '' : 'secondary'
+        );
+        btn.disabled = !unlocked;
+        row.append(btn);
+        psBox.append(row);
+      });
+
+      if (typeof CHARACTER_TITLES !== 'undefined') {
+        const tRow = document.createElement('div');
+        tRow.className = 'prog-row-btns';
+        CHARACTER_TITLES.forEach(t => {
+          const ok = (c.level || 1) >= t.reqLv;
+          const b = itemButton(
+            `ฉายา: ${t.name}${ok ? '' : ' (Lv.' + t.reqLv + ')'}`,
+            () => { c.titleId = t.id; Game.dirty = true; updateUI(); },
+            c.titleId === t.id ? '' : 'secondary'
+          );
+          b.disabled = !ok;
+          tRow.append(b);
+        });
+        psBox.append(tRow);
+      }
+
+      if (typeof CHARACTER_TRAITS !== 'undefined') {
+        const trRow = document.createElement('div');
+        trRow.className = 'prog-row-btns';
+        CHARACTER_TRAITS.forEach(tr => {
+          const b = itemButton(
+            `นิสัย: ${tr.name}`,
+            () => { c.traitId = tr.id; Game.dirty = true; updateUI(); },
+            c.traitId === tr.id ? '' : 'secondary'
+          );
+          trRow.append(b);
+        });
+        psBox.append(trRow);
+      }
+
+      frag.append(psBox);
+    }
+
+    box.replaceChildren(frag);
+  }
+
+</script>

@@ -1,0 +1,226 @@
+<script>
+  function updateCombat(now, dt) {
+    const c = Game.c, t = Game.target;
+    const inSafe = Game.map === 'town' && Game.player.x <= SAFE_X;
+    const regen = inSafe ? 2.5 : 1;
+
+    Game.hp = Math.min(maxHp(c), Game.hp + maxHp(c) * 0.02 * regen * dt);
+    Game.mp = Math.min(maxMp(c), Game.mp + maxMp(c) * 0.03 * regen * dt);
+
+    if (t && dist(Game.player, t) <= jobOf(c).reach && now - Game.hitAt >= attackDelay(c) * buff('haste', 1)) {
+      Game.hitAt = now;
+      damage(t, 1);
+    }
+
+    // มอนที่โดนตีจะไล่ตาม แต่ไม่ล้ำเข้าเขตปลอดภัย (x <= 135) และไม่เดินตกแนวลำธารด้านล่าง
+    const [minY, maxY] = mapWalkBounds(Game.map);
+    Game.mobs.forEach(m => {
+      if (!m.angry) return;
+      if (inSafe) { m.angry = false; return; }
+      const d = dist(m, Game.player);
+      if (d <= 40) return;
+      const nx = m.x + (Game.player.x - m.x) / d * 62 * dt;
+      const ny = m.y + (Game.player.y - m.y) / d * 62 * dt;
+      if (Game.map === 'town' && nx < SAFE_X + 12) return;
+      m.x = Math.max(20, Math.min(W - 20, nx));
+      m.y = Math.max(minY, Math.min(maxY, ny));
+    });
+
+    Game.mobs.forEach(m => {
+      if (!m.angry || inSafe || dist(Game.player, m) > 45 || now - m.hitAt < 1200) return;
+      m.hitAt = now;
+      sfx('hurt');
+      const prog = typeof getProgressionBonuses === 'function' ? getProgressionBonuses(c) : { takenMult: 1 };
+      const taken = Math.max(1, Math.round((m.type.atk - c.sta * 0.3 - bonus(c, 'armor', 'def') - buff('def', 0)) * (prog.takenMult || 1)));
+      Game.hp -= taken;
+      addFloat(Game.player.x, Game.player.y - 30, '-' + taken + ' HP', '#f87171');
+    });
+
+    if (Game.hp <= 0) {
+      sfx('dead');
+      Game.hp = maxHp(c);
+      Game.mp = maxMp(c);
+      enterMap('town', 68);
+      Game.buffs = {};
+      addFloat(68, 200, 'ฟื้นคืนชีพ!', '#fde047');
+      $('message').textContent = 'คุณหมดแรง กลับมาพักฟื้นที่เขตปลอดภัยในเมือง';
+    }
+  }
+
+  function damage(mob, mult) {
+    const c = Game.c;
+    const prog = typeof getProgressionBonuses === 'function' ? getProgressionBonuses(c) : { critBonus: 0 };
+    const crit = Math.random() < Math.min(75, (c.dex * 0.5 + (prog.critBonus || 0) * 100)) / 100;
+    const hit = Math.max(1, Math.round(attackPower(c) * buff('atk', 1) * mult * (crit ? 2 : 1)));
+    mob.hp -= hit;
+    mob.angry = true;
+    mob.flash = performance.now();
+    addFloat(mob.x, mob.y - 34, (crit ? 'CRIT ' : '') + hit, crit ? '#fde047' : '#ffffff', crit);
+    sfx(crit ? 'crit' : 'hit');
+    if (mob.hp <= 0) kill(mob);
+  }
+
+  function kill(mob) {
+    const c = Game.c;
+    const mx = mob.x, my = mob.y;
+    sfx('kill');
+    countQuestKill(mob.type.name);
+    c.exp += mob.type.exp;
+    c.gold += mob.type.gold;
+    Game.mobs[Game.mobs.indexOf(mob)] = spawn(mob.type);
+    if (Game.target === mob) Game.target = Game.dest = null;
+    Game.dirty = true;
+
+    let dropRow = 0;
+    Object.entries(mob.type.drops).forEach(([id, chance]) => {
+      if (Math.random() >= chance) return;
+      c.items[id] = (c.items[id] || 0) + 1;
+      sfx('loot');
+      Game.loot[id] = (Game.loot[id] || 0) + 1;
+      addFloat(mx, my - 14 - dropRow * 16, '+' + c.itemDefs[id].name, '#86efac');
+      dropRow++;
+      $('message').textContent = 'ได้รับ ' + c.itemDefs[id].name;
+    });
+    levelUp();
+    updateUI();
+  }
+
+  function levelUp() {
+    const c = Game.c;
+    let leveled = false;
+    while (c.exp >= expToNext(c.level)) {
+      c.exp -= expToNext(c.level);
+      c.level++;
+      c.statPoint += 3;
+      leveled = true;
+    }
+    if (!leveled) return;
+    Game.hp = maxHp(c);
+    Game.mp = maxMp(c);
+    Game.dirty = true;
+    sfx('levelup');
+    if (Game.player) addFloat(Game.player.x, Game.player.y - 52, 'LEVEL UP! Lv.' + c.level, '#fde047', true);
+    buildSkillBar();
+    $('message').textContent = 'เลเวลอัป! ตอนนี้เลเวล ' + c.level;
+    Game.save();
+  }
+
+  function updateVitalBars() {
+    const c = Game.c;
+    if (!c) return;
+    const mHp = maxHp(c), mMp = maxMp(c), nextExp = expToNext(c.level);
+    if ($('hpText')) $('hpText').textContent = `HP ${Math.ceil(Game.hp)}/${mHp}`;
+    if ($('mpText')) $('mpText').textContent = `MP ${Math.floor(Game.mp)}/${mMp}`;
+    if ($('expText')) $('expText').textContent = `EXP ${c.exp}/${nextExp}`;
+    if ($('hpFill')) $('hpFill').style.width = `${Math.min(100, Math.max(0, Game.hp / mHp * 100))}%`;
+    if ($('mpFill')) $('mpFill').style.width = `${Math.min(100, Math.max(0, Game.mp / mMp * 100))}%`;
+    if ($('expFill')) $('expFill').style.width = `${Math.min(100, Math.max(0, c.exp / nextExp * 100))}%`;
+  }
+
+  function updateUI() {
+    const c = Game.c;
+    $('cName').textContent = c.name;
+    $('cJob').textContent = `${c.job} · เลเวล ${c.level}`;
+    updateVitalBars();
+
+    const pCount = c.items.potion || 0;
+    if ($('quickPotionBtn')) {
+      $('quickPotionBtn').textContent = `🧪 ยา HP (${pCount}) [Q]`;
+      $('quickPotionBtn').disabled = pCount < 1;
+    }
+    const spCount = c.items.sppotion || 0;
+    if ($('quickSpPotionBtn')) {
+      $('quickSpPotionBtn').textContent = `⚡ ยา SP (${spCount}) [E]`;
+      $('quickSpPotionBtn').disabled = spCount < 1;
+    }
+
+    const rows = [
+      ['Gold', c.gold.toLocaleString() + ' G'],
+      ['พลังโจมตี / ป้องกัน', `ATK ${Math.round(attackPower(c))} / DEF ${defensePower(c)}`],
+      ['แต้มสเตตัสคงเหลือ', c.statPoint],
+      ['STR (โจมตีกายภาพ)', c.str, 'str'],
+      ['STA (เลือด/ถึก)', c.sta, 'sta'],
+      ['DEX (ยิงไกล/ไว/คริ)', c.dex, 'dex'],
+      ['INT (เวท/MP)', c.int, 'int']
+    ];
+    $('cStats').replaceChildren(...rows.map(([label, value, stat]) => {
+      const row = document.createElement('div');
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = label;
+      dd.textContent = value;
+      if (stat && c.statPoint > 0) {
+        const plus = document.createElement('button');
+        plus.textContent = '+';
+        plus.className = 'plus';
+        plus.setAttribute('aria-label', 'เพิ่ม ' + label);
+        plus.onclick = () => { c[stat]++; c.statPoint--; Game.dirty = true; updateUI(); };
+        dd.append(plus);
+      }
+      row.append(dt, dd);
+      return row;
+    }));
+    updateBag();
+    updateQuest();
+    if (typeof renderCharacterProgressionBox === 'function') renderCharacterProgressionBox();
+  }
+
+  /** เซฟเบื้องหลัง ไม่หยุดเกม; รองรับทั้งโหมด Offline (localStorage) และโหมดเชื่อมต่อเซิร์ฟเวอร์ (Google Sheets) */
+  Game.save = function (done) {
+    if (Game.saving) {
+      if (done) setTimeout(() => Game.save(done), 500);
+      return;
+    }
+    if (!Game.dirty) return done && done(true);
+    if (typeof token !== 'string' || !token) {
+      Game.loot = {};
+      Game.used = 0;
+      const ok = typeof saveBypassLocal === 'function' ? saveBypassLocal() : true;
+      return done && done(ok);
+    }
+    if (!(typeof google !== 'undefined' && google.script && google.script.run)) {
+      const ok = typeof saveBypassLocal === 'function' ? saveBypassLocal() : true;
+      return done && done(ok);
+    }
+
+    Game.saving = true;
+    Game.dirty = false;
+    if ($('saveBtn')) $('saveBtn').disabled = true;
+    const loot = Object.assign({}, Game.loot);
+    const used = Game.used;
+    Game.loot = {};
+    Game.used = 0;
+    const { job, level, exp, gold, str, sta, dex, int, statPoint } = Game.c;
+
+    google.script.run
+      .withSuccessHandler(res => {
+        Game.saving = false;
+        if ($('saveBtn')) $('saveBtn').disabled = false;
+        if (res && typeof res === 'object') {
+          if (res.equip) Game.c.equip = res.equip;
+          if (res.upgrades) Game.c.upgrades = res.upgrades;
+        }
+        if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+        $('message').textContent = '☁️ บันทึกข้อมูลลงเซิร์ฟเวอร์เรียบร้อย';
+        if (done) done(true);
+      })
+      .withFailureHandler(err => {
+        Game.saving = false;
+        if ($('saveBtn')) $('saveBtn').disabled = false;
+        Game.dirty = true;
+        Object.entries(loot).forEach(([id, n]) => Game.loot[id] = (Game.loot[id] || 0) + n);
+        Game.used += used;
+        const msg = err && err.message ? err.message.replace(/^Error: /, '') : String(err);
+        if (msg.includes('SESSION_EXPIRED') && typeof handleSessionExpired === 'function') {
+          handleSessionExpired();
+        } else {
+          $('message').textContent = 'บันทึกเซิร์ฟเวอร์ไม่สำเร็จ: ' + msg;
+        }
+        if (done) done(false);
+      })
+      .saveCharacter(token, {
+        job, level, exp, gold, str, sta, dex, int, statPoint,
+        map: Game.map, loot, used, usedItems: Game.usedItems || {}, equip: Game.c.equip, questProgress: Game.c.quest.progress
+      });
+  };
+</script>

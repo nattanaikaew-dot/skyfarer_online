@@ -1,0 +1,59 @@
+<script>
+  // สร้างเสียงด้วย Web Audio API ไม่ต้องใช้ไฟล์เสียง
+  const SOUNDS = {
+    // [ความถี่เริ่ม, ความถี่จบ, เริ่มที่วินาที, ความยาว, รูปคลื่น]
+    hit:     [[220, 90, 0, 0.08, 'square']],
+    crit:    [[600, 120, 0, 0.16, 'sawtooth']],
+    hurt:    [[140, 60, 0, 0.15, 'sawtooth']],
+    kill:    [[400, 80, 0, 0.22, 'triangle']],
+    loot:    [[880, 880, 0, 0.07, 'sine'], [1320, 1320, 0.07, 0.12, 'sine']],
+    levelup: [[523, 523, 0, 0.12, 'square'], [659, 659, 0.12, 0.12, 'square'], [784, 1046, 0.24, 0.35, 'square']],
+    potion:  [[300, 700, 0, 0.25, 'sine']],
+    coin:    [[988, 988, 0, 0.06, 'square'], [1319, 1319, 0.06, 0.18, 'square']],
+    skill:   [[200, 900, 0, 0.18, 'sawtooth']],
+    heal:    [[523, 784, 0, 0.15, 'sine'], [784, 1046, 0.12, 0.25, 'sine']],
+    dead:       [[300, 50, 0, 0.7, 'triangle']],
+    anvil_ok:   [[920, 460, 0, 0.07, 'triangle'], [1175, 1175, 0.08, 0.11, 'sine'], [1568, 2093, 0.19, 0.30, 'sine']],
+    anvil_fail: [[760, 340, 0, 0.08, 'triangle'], [220, 125, 0.09, 0.24, 'sawtooth']]
+  };
+  let audio = null;
+  let muted = false;
+  try { muted = localStorage.getItem('muted') === '1'; } catch (e) {}
+
+  // เบราว์เซอร์ให้เริ่มเสียงได้หลังผู้เล่นแตะหรือกดปุ่มเท่านั้น
+  function unlockAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audio = audio || new Ctx();
+    if (audio.state === 'suspended') audio.resume();
+  }
+  document.addEventListener('pointerdown', unlockAudio);
+  document.addEventListener('keydown', unlockAudio);
+
+  function sfx(name) {
+    if (muted || !audio || audio.state !== 'running') return;
+    SOUNDS[name].forEach(([from, to, delay, length, wave]) => {
+      const start = audio.currentTime + delay;
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(from, start);
+      osc.frequency.exponentialRampToValueAtTime(to, start + length);
+      gain.gain.setValueAtTime(0.08, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + length);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(start);
+      osc.stop(start + length);
+    });
+  }
+
+  function toggleSound() {
+    muted = !muted;
+    try { localStorage.setItem('muted', muted ? '1' : '0'); } catch (e) {}
+    showSoundState();
+  }
+
+  function showSoundState() {
+    document.getElementById('soundBtn').textContent = muted ? 'เปิดเสียง' : 'ปิดเสียง';
+  }
+</script>

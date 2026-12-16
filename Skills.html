@@ -1,0 +1,235 @@
+<script>
+  // type: hit = ตีเป้าหมาย, area = ตีหมู่, heal = ฟื้นเลือด, buff = เสริมพลังชั่วคราว
+  const NOVICE_SKILLS = [
+    { name: 'Quick Slash', type: 'hit', mult: 1.8, mp: 5, cd: 3 },
+    { name: 'First Aid', type: 'heal', mp: 8, cd: 6 },
+    { name: 'Focus Stance', type: 'buff', buffs: { atk: 1.15 }, time: 10, mp: 8, cd: 16 }
+  ];
+
+  // อาชีพขั้น 1 (Class 1): Novice เริ่มต้นมีสกิลพื้นฐาน และสายขั้น 1 มีสกิลเฉพาะสาย + สกิลที่ 4
+  const JOBS = {
+    Novice: { main: 'str', reach: 45, skills: NOVICE_SKILLS },
+    Fighter: { main: 'str', reach: 40, skills: [
+      { name: 'Power Strike', type: 'hit', mult: 2.5, mp: 8, cd: 4 },
+      { name: 'Whirlwind', type: 'area', center: 'self', radius: 80, mult: 1.5, mp: 15, cd: 8 },
+      { name: 'War Cry', type: 'buff', buffs: { atk: 1.3 }, time: 10, mp: 12, cd: 20 },
+      { name: 'Iron Cleave', type: 'hit', mult: 3.1, mp: 18, cd: 6 } ] },
+    Scout: { main: 'dex', reach: 150, skills: [
+      { name: 'Twin Shot', type: 'hit', mult: 2.2, mp: 8, cd: 4 },
+      { name: 'Arrow Rain', type: 'area', center: 'target', radius: 70, mult: 1.4, mp: 16, cd: 9 },
+      { name: 'Swift Step', type: 'buff', buffs: { haste: 0.7, speed: 1.4 }, time: 10, mp: 12, cd: 20 },
+      { name: 'Volley Burst', type: 'area', center: 'target', radius: 85, mult: 2.0, mp: 22, cd: 10 } ] },
+    Acolyte: { main: 'str', reach: 40, skills: [
+      { name: 'Heal', type: 'heal', mp: 12, cd: 6 },
+      { name: 'Holy Fist', type: 'hit', mult: 2.2, mp: 8, cd: 4 },
+      { name: 'Blessing', type: 'buff', buffs: { atk: 1.15, def: 10 }, time: 30, mp: 20, cd: 40 },
+      { name: 'Smite Light', type: 'hit', mult: 2.8, mp: 16, cd: 6 } ] },
+    Mage: { main: 'int', reach: 130, skills: [
+      { name: 'Fire Bolt', type: 'hit', mult: 3, mp: 10, cd: 3 },
+      { name: 'Frost Nova', type: 'area', center: 'self', radius: 100, mult: 1.8, mp: 20, cd: 8 },
+      { name: 'Mana Shield', type: 'buff', buffs: { def: 15 }, time: 10, mp: 15, cd: 20 },
+      { name: 'Arcane Surge', type: 'hit', mult: 3.6, mp: 22, cd: 7 } ] }
+  };
+  // อาชีพขั้น 2 ได้สกิลเดิมทั้งหมด และเพิ่มสกิลที่ 4
+  const ADVANCED = {
+    Guardian: ['Fighter', { name: 'Shield Wall', type: 'buff', buffs: { def: 30 }, time: 12, mp: 30, cd: 25 }],
+    Duelist: ['Fighter', { name: 'Blade Dance', type: 'area', center: 'self', radius: 90, mult: 2.6, mp: 35, cd: 10 }],
+    Hunter: ['Scout', { name: 'Piercing Arrow', type: 'hit', mult: 4, mp: 30, cd: 8 }],
+    Trickster: ['Scout', { name: 'Shadow Step', type: 'buff', buffs: { haste: 0.5, speed: 1.5 }, time: 12, mp: 30, cd: 30 }],
+    Bishop: ['Acolyte', { name: 'Sanctuary', type: 'buff', buffs: { atk: 1.3, def: 20 }, time: 30, mp: 40, cd: 45 }],
+    Monk: ['Acolyte', { name: 'Thunder Palm', type: 'hit', mult: 4.2, mp: 30, cd: 8 }],
+    Elementalist: ['Mage', { name: 'Meteor', type: 'area', center: 'target', radius: 110, mult: 3, mp: 50, cd: 12 }],
+    Mystic: ['Mage', { name: 'Curse Field', type: 'area', center: 'self', radius: 130, mult: 2.2, mp: 40, cd: 9 }]
+  };
+  Object.entries(ADVANCED).forEach(([name, [base, skill]]) => {
+    JOBS[name] = { ...JOBS[base], base, skills: [...JOBS[base].skills, skill] };
+  });
+
+  const CLASS3_MAP = {
+    Guardian:     'Aegis Knight',
+    Duelist:      'Blade Sovereign',
+    Hunter:       'Wind Ranger',
+    Trickster:    'Phantom Rogue',
+    Bishop:       'High Archon',
+    Monk:         'Thunder Saint',
+    Elementalist: 'Arch Mage',
+    Mystic:       'Astral Warlock'
+  };
+
+  function nextJobs(job) {
+    if (job === 'Novice') return { level: 15, list: ['Fighter', 'Scout', 'Acolyte', 'Mage'] };
+    const list = Object.keys(ADVANCED).filter(name => ADVANCED[name][0] === job);
+    if (list.length) return { level: 60, list };
+    if (CLASS3_MAP[job]) return { level: 85, list: [CLASS3_MAP[job]] };
+    return null;
+  }
+  const jobOf = c => JOBS[c.job] || { main: 'str', reach: 40, skills: [] };
+  const maxMp = c => 30 + c.int * 5 + c.level * 3;
+  function activeBuffList(key, now = performance.now()) {
+    const raw = Game && Game.buffs && Game.buffs[key];
+    if (!raw) return [];
+    const list = Array.isArray(raw) ? raw : [raw];
+    const alive = list.filter(item => item && now < item.until);
+    if (Game && Game.buffs) Game.buffs[key] = alive;
+    return alive;
+  }
+
+  /**
+   * รวมค่าบัฟแบบทำงานเสริมกัน (Synergy):
+   * - ตัวคูณ (เช่น atk, speed, haste < 1) คูณเสริมกันแบบมีเพดานสมดุล
+   * - ค่าบวก (เช่น def) บวกเสริมกันได้เมื่อเปิดบัฟทำงานพร้อมกัน
+   */
+  const buff = (key, fallback) => {
+    const now = performance.now();
+    const list = activeBuffList(key, now);
+    if (!list.length) return fallback;
+    if (key === 'atk') {
+      const mult = list.reduce((acc, b) => acc * Number(b.value || 1), 1);
+      return Math.min(2.2, mult);
+    }
+    if (key === 'speed') {
+      const mult = list.reduce((acc, b) => acc * Number(b.value || 1), 1);
+      return Math.min(2.1, mult);
+    }
+    if (key === 'haste') {
+      const mult = list.reduce((acc, b) => acc * Number(b.value || 1), 1);
+      return Math.max(0.35, mult);
+    }
+    if (key === 'def') {
+      return list.reduce((acc, b) => acc + Number(b.value || 0), 0);
+    }
+    return list[list.length - 1].value;
+  };
+
+  function activeBuffTags(now = performance.now()) {
+    if (!Game || !Game.buffs) return [];
+    const tags = [];
+    Object.keys(Game.buffs).forEach(key => {
+      const list = activeBuffList(key, now);
+      list.forEach(b => {
+        if (b && b.label) tags.push(b.label);
+      });
+    });
+    return [...new Set(tags)];
+  }
+
+  function useSkill(index) {
+    const c = Game.c, s = jobOf(c).skills[index], now = performance.now();
+    if (!Game.running || !s || now < (Game.cooldowns[index] || 0)) return;
+    if (Game.mp < s.mp) return $('message').textContent = 'MP ไม่พอ';
+    const needsTarget = s.type === 'hit' || s.center === 'target';
+    if (needsTarget && (!Game.target || dist(Game.player, Game.target) > jobOf(c).reach + 10)) {
+      return $('message').textContent = 'เลือกมอนสเตอร์และเข้าไปให้ถึงระยะก่อน';
+    }
+    Game.mp -= s.mp;
+    Game.cooldowns[index] = now + s.cd * 1000;
+    sfx(s.type === 'heal' || s.type === 'buff' ? 'heal' : 'skill');
+
+    if (s.type === 'hit') damage(Game.target, s.mult);
+    if (s.type === 'heal') {
+      const heal = Math.round(maxHp(c) * 0.4 + c.int * 3);
+      Game.hp = Math.min(maxHp(c), Game.hp + heal);
+      addFloat(Game.player.x, Game.player.y - 36, '+' + heal + ' HP', '#4ade80');
+    }
+    if (s.type === 'buff') {
+      const existingCount = Object.values(s.buffs).reduce((sum, _k) => sum, 0);
+      let hadPrior = false;
+      Object.entries(s.buffs).forEach(([key, value]) => {
+        const current = activeBuffList(key, now);
+        if (current.some(item => item.source !== s.name)) hadPrior = true;
+        // แทนที่เฉพาะบัฟชื่อเดียวกัน (รีเฟรชเวลา) แต่ให้สกิลต่างชื่อทำงานเสริมกัน
+        const filtered = current.filter(item => item.source !== s.name);
+        filtered.push({
+          source: s.name,
+          label: s.name,
+          value,
+          until: now + s.time * 1000
+        });
+        Game.buffs[key] = filtered;
+      });
+      const synergyText = hadPrior ? `${s.name} + เสริมบัฟ!` : `${s.name}!`;
+      addFloat(Game.player.x, Game.player.y - 36, synergyText, hadPrior ? '#fde047' : '#38bdf8', hadPrior);
+    }
+    if (s.type === 'area') {
+      const at = s.center === 'self' ? Game.player : Game.target;
+      Game.fx = { x: at.x, y: at.y, r: s.radius, until: now + 250 };
+      const pBonus = typeof getProgressionBonuses === 'function' ? getProgressionBonuses(c) : { skillMult: 1 };
+      Game.mobs.filter(m => dist(at, m) <= s.radius).forEach(m => damage(m, s.mult * (pBonus.skillMult || 1)));
+    }
+  }
+
+  /** เรียกทุกเฟรมเพื่อแสดง MP และคูลดาวน์ */
+  function updateSkillBar(now) {
+    const skills = jobOf(Game.c).skills;
+    if ($('mp')) $('mp').textContent = '';
+    if (!$('skills') || $('skills').children.length !== skills.length) {
+      buildSkillBar();
+    }
+    skills.forEach((s, i) => {
+      const b = $('skills') && $('skills').children[i];
+      if (!b) return;
+      const wait = Math.ceil(((Game.cooldowns[i] || 0) - now) / 1000);
+      const text = `${i + 1}. ${s.name} ${wait > 0 ? '(' + wait + ')' : s.mp + 'MP'}`;
+      if (b.textContent !== text) b.textContent = text;
+      b.disabled = wait > 0;
+    });
+  }
+
+  function buildSkillBar() {
+    const c = Game.c;
+    $('skills').replaceChildren(...jobOf(c).skills.map((s, i) => itemButton('', () => useSkill(i))));
+    $('jobs').replaceChildren();
+    const next = nextJobs(c.job);
+    if (!next) return;
+    if (c.level < next.level) return $('jobs').append('เปลี่ยนอาชีพได้ที่เลเวล ' + next.level);
+    $('jobs').append('เลือกอาชีพ: ', ...next.list.map(job => itemButton(job, () => Game.changeJob(job))));
+  }
+
+  Game.changeJob = function (job) {
+    if (Game.trading || !confirm(`เปลี่ยนเป็น ${job}? เลือกแล้วเปลี่ยนกลับไม่ได้`)) return;
+    if (typeof token !== 'string' || !token) {
+      Game.c.job = job;
+      Game.mp = maxMp(Game.c);
+      Game.dirty = true;
+      sfx('levelup');
+      if (typeof saveBypassLocal === 'function') saveBypassLocal();
+      $('message').textContent = 'คุณเป็น ' + job + ' แล้ว!';
+      updateUI();
+      return buildSkillBar();
+    }
+    Game.trading = true;
+    $('message').textContent = `กำลังเปลี่ยนเป็น ${job}…`;
+    Game.save(ok => {
+      if (!ok) return Game.trading = false;
+      Game.saving = true;
+      const finish = text => {
+        Game.saving = Game.trading = false;
+        $('message').textContent = text;
+        updateUI();
+        buildSkillBar();
+      };
+      google.script.run
+        .withSuccessHandler(updatedChar => {
+          if (updatedChar && updatedChar.job) {
+            Game.c.job = updatedChar.job;
+          } else {
+            Game.c.job = job;
+          }
+          Game.mp = maxMp(Game.c);
+          sfx('levelup');
+          if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+          finish('คุณเป็น ' + Game.c.job + ' แล้ว!');
+        })
+        .withFailureHandler(err => finish(err.message.replace(/^Error: /, '')))
+        .changeJob(token, job);
+    });
+  };
+
+  document.addEventListener('keydown', e => {
+    if (!Game.running || e.repeat || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
+    const numIdx = ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'].indexOf(e.code);
+    const slot = idx >= 0 ? idx : numIdx;
+    if (slot >= 0) useSkill(slot);
+  });
+</script>

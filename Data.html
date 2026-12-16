@@ -1,0 +1,368 @@
+<script>
+  /**
+   * ตั้งค่าลิงก์โฟลเดอร์รูปภาพภายนอก (เช่น GitHub Pages)
+   * ตัวอย่าง: const ASSET_URL = 'https://nattanaikaew-dot.github.io/skyfarer_online';
+   * - ไม่ต้องใส่เครื่องหมาย / ปิดท้าย
+   * - หากปล่อยว่าง '' ระบบจะใช้ภาพแผนที่ที่ฝังไว้และรูปสำรองในเครื่องอัตโนมัติ
+   */
+  const ASSET_URL = '';
+
+  const ASSET_FILES = {
+    // 1. ฉากแผนที่ (3 ภาพ)
+    map_town:          'map_town.jpg',
+    map_forest:        'map_forest.jpg',
+    map_sky:           'map_sky.jpg',
+    // 2. มอนสเตอร์ (7 ตัว)
+    mob_puffball:      'mob_puffball.png',
+    mob_mushcap:       'mob_mushcap.png',
+    mob_rockling:      'mob_rockling.png',
+    mob_thornback:     'mob_thornback.png',
+    mob_emberling:     'mob_emberling.png',
+    mob_golem:         'mob_golem.png',
+    mob_drake:         'mob_drake.png',
+    // 3. ตัวละคร 13 อาชีพ + NPC ประจำเมือง
+    hero_novice:       'hero_novice.png',
+    hero_fighter:      'hero_fighter.png',
+    hero_scout:        'hero_scout.png',
+    hero_acolyte:      'hero_acolyte.png',
+    hero_mage:         'hero_mage.png',
+    hero_hunter:       'hero_hunter.png',
+    hero_trickster:    'hero_trickster.png',
+    hero_bishop:       'hero_bishop.png',
+    hero_elementalist: 'hero_elementalist.png',
+    hero_guardian:     'hero_guardian.png',
+    hero_duelist:      'hero_duelist.png',
+    hero_monk:         'hero_monk.png',
+    hero_mystic:       'hero_mystic.png',
+    npc_blacksmith:    'npc_blacksmith.png',
+    // 4. ไอคอนไอเทมกระเป๋าและร้านค้า (8 ชิ้น)
+    item_potion:       'item_potion.png',
+    item_sppotion:           'item_sppotion.png',
+    item_g_lance:            'item_g_lance.png',
+    item_d_rapier:           'item_d_rapier.png',
+    item_h_bow:              'item_h_bow.png',
+    item_t_dagger:           'item_t_dagger.png',
+    item_b_crozier:          'item_b_crozier.png',
+    item_m_knuckle:          'item_m_knuckle.png',
+    item_e_staff:            'item_e_staff.png',
+    item_my_grimoire:        'item_my_grimoire.png',
+    item_wsword:       'item_wsword.png',
+    item_isword:       'item_isword.png',
+    item_larmor:       'item_larmor.png',
+    item_iarmor:       'item_iarmor.png',
+    item_jelly:        'item_jelly.png',
+    item_spore:        'item_spore.png',
+    item_stone:        'item_stone.png'
+  };
+
+  const MAPS = ['town', 'forest', 'sky'];
+
+  const MAP_META = {
+    town:   { title: 'เมืองเริ่มต้น (Town)',   img: 'map_town',   bg: '#8fcf78', spawnY: [70, 380],  walkY: [48, 392] },
+    forest: { title: 'ป่าพงไพร (Forest)',      img: 'map_forest', bg: '#5f9e6e', spawnY: [72, 372],  walkY: [48, 388] },
+    sky:    { title: 'เกาะลอยฟ้า (Sky Isles)', img: 'map_sky',    bg: '#bfe3f5', spawnY: [100, 375], walkY: [58, 400] }
+  };
+
+  // NPC ประจำเขตปลอดภัยในเมืองเริ่มต้น (คลิกที่ตัว NPC บนฉากเพื่อเปิดหน้าต่างตีบวกได้ทันที)
+  const TOWN_NPCS = [
+    {
+      id: 'blacksmith',
+      name: 'ช่างตีเหล็ก ดาริน',
+      badge: '🔨 ตีบวก (+1~+10)',
+      img: 'npc_blacksmith',
+      x: 72,
+      y: 148,
+      size: 72,
+      radius: 40
+    }
+  ];
+
+  const MONSTERS = [
+    { name: 'Sky Golem',   img: 'mob_golem',     art: 'Rockling',  size: 74, level: 30, hp: 1400, atk: 75,  exp: 400,  gold: 60,  color: '#c9b27a', count: 4, map: 'sky',    drops: { stone: 0.8, iarmor: 0.03 } },
+    { name: 'Storm Drake', img: 'mob_drake',     art: 'Emberling', size: 82, level: 50, hp: 3200, atk: 130, exp: 1000, gold: 110, color: '#4a6fd1', count: 3, map: 'sky',    drops: { stone: 1,   isword: 0.05 } },
+    { name: 'Thornback',   img: 'mob_thornback', art: 'Thornback', size: 60, level: 11, hp: 320,  atk: 28,  exp: 90,   gold: 22,  color: '#2e6b4f', count: 4, map: 'forest', drops: { stone: 0.5, isword: 0.03 } },
+    { name: 'Emberling',   img: 'mob_emberling', art: 'Emberling', size: 58, level: 14, hp: 520,  atk: 40,  exp: 130,  gold: 30,  color: '#b4322a', count: 3, map: 'forest', drops: { stone: 0.6, iarmor: 0.02 } },
+    { name: 'Puffball',    img: 'mob_puffball',  art: 'Puffball',  size: 48, level: 1,  hp: 30,   atk: 4,   exp: 15,   gold: 3,   color: '#f28ab2', count: 4, map: 'town',   drops: { jelly: 0.5, wsword: 0.02 } },
+    { name: 'Mushcap',     img: 'mob_mushcap',   art: 'Mushcap',   size: 52, level: 4,  hp: 80,   atk: 9,   exp: 30,   gold: 7,   color: '#d9603b', count: 3, map: 'town',   drops: { spore: 0.4, larmor: 0.03 } },
+    { name: 'Rockling',    img: 'mob_rockling',  art: 'Rockling',  size: 56, level: 8,  hp: 180,  atk: 18,  exp: 60,   gold: 15,  color: '#7b8794', count: 2, map: 'town',   drops: { stone: 0.4, isword: 0.02 } }
+  ];
+
+  const LOCAL_ITEMS = {
+  potion:      { id: 'potion',      name: 'ยาฟื้นพลัง',             type: 'use', buy: 20,  sell: 0,    heal: 60,              desc: 'ฟื้นฟู HP +60 ทันที' },
+  sppotion:    { id: 'sppotion',    name: 'ยาฟื้นฟู SP',            type: 'use', buy: 35,  sell: 14,   sp: 70, mpRestore: 70, desc: 'ฟื้นฟูค่า SP/MP +70 ทันที [คีย์ลัด E]' },
+  wsword:      { id: 'wsword',      name: 'ดาบไม้',                 slot: 'weapon', req: 1,  atk: 5,   buy: 100, sell: 30,   loot: true, desc: 'อาวุธฝึกหัดสำหรับนักผจญภัยเริ่มต้น' },
+  isword:      { id: 'isword',      name: 'ดาบเหล็ก',               slot: 'weapon', req: 5,  atk: 12,  buy: 500, sell: 150,  loot: true, desc: 'ดาบเหล็กกล้ามาตรฐานคมกริบ' },
+  larmor:      { id: 'larmor',      name: 'เกราะหนัง',              slot: 'armor',  req: 1,  def: 3,   buy: 150, sell: 45,   loot: true, desc: 'เกราะหนังเบาคล่องตัวสำหรับผู้เริ่มต้น' },
+  iarmor:      { id: 'iarmor',      name: 'เกราะเหล็ก',             slot: 'armor',  req: 8,  def: 8,   buy: 700, sell: 210,  loot: true, desc: 'เกราะเหล็กแผ่นป้องกันการโจมตีได้ดี' },
+  jelly:       { id: 'jelly',       name: 'เจลนุ่ม',                type: 'mat', buy: 0,   sell: 2,    loot: true, desc: 'วัตถุดิบพื้นฐานดรอปจากมอนสเตอร์ ใช้ตีบวกและคราฟ' },
+  spore:       { id: 'spore',       name: 'สปอร์เห็ด',              type: 'mat', buy: 0,   sell: 5,    loot: true, desc: 'สปอร์เรืองแสงจากเห็ด ใช้ตีบวกและคราฟอุปกรณ์' },
+  stone:       { id: 'stone',       name: 'แกนหิน',                 type: 'mat', buy: 0,   sell: 12,   loot: true, desc: 'แกนหินเวทมนตร์เนื้อแกร่ง ใช้ตีบวกและหลอมอาวุธ' },
+  wood:        { id: 'wood',        name: 'ไม้เนื้อแข็ง',           type: 'mat', buy: 0,   sell: 3,    loot: true, desc: 'ได้จากการเก็บเกี่ยวต้นไม้ ใช้คราฟอาวุธและชุดเกราะ' },
+  ore:         { id: 'ore',         name: 'แร่เหล็ก',                type: 'mat', buy: 0,   sell: 10,   loot: true, desc: 'ได้จากการขุดแร่ ใช้หลอมอาวุธระดับสูงและอาวุธ Class 2' },
+  herb:        { id: 'herb',        name: 'สมุนไพร',               type: 'mat', buy: 0,   sell: 6,    loot: true, desc: 'ได้จากการเก็บสมุนไพร ใช้ปรุงยาและคราฟชุดเวท' },
+  fish:        { id: 'fish',        name: 'ปลาสด',                  type: 'use', buy: 0,   sell: 8,    heal: 120, mpRestore: 35, loot: true, desc: 'ได้จากการตกปลา กดกินฟื้นฟู HP +120 และ SP/MP +35' },
+  rk_blade:    { id: 'rk_blade',    name: 'ดาบราชาหิน',             slot: 'weapon', req: 10, atk: 20,  buy: 0, sell: 400,  loot: true, boss: true, set: 'rockking',    desc: '[ชุดราชาหิน 1/2] ดาบศิลาศักดิ์สิทธิ์' },
+  rk_plate:    { id: 'rk_plate',    name: 'เกราะราชาหิน',           slot: 'armor',  req: 10, def: 12,  buy: 0, sell: 380,  loot: true, boss: true, set: 'rockking',    desc: '[ชุดราชาหิน 2/2] เกราะศิลาศักดิ์สิทธิ์' },
+  ew_blade:    { id: 'ew_blade',    name: 'ดาบผู้พิทักษ์เพลิง',      slot: 'weapon', req: 18, atk: 36,  buy: 0, sell: 900,  loot: true, boss: true, set: 'emberwarden', desc: '[ชุดผู้พิทักษ์เพลิง 1/2] ดาบอัคคีผู้พิทักษ์' },
+  ew_plate:    { id: 'ew_plate',    name: 'เกราะผู้พิทักษ์เพลิง',    slot: 'armor',  req: 18, def: 22,  buy: 0, sell: 850,  loot: true, boss: true, set: 'emberwarden', desc: '[ชุดผู้พิทักษ์เพลิง 2/2] เกราะอัคคีผู้พิทักษ์' },
+  tw_blade:    { id: 'tw_blade',    name: 'ดาบมังกรพายุ',           slot: 'weapon', req: 45, atk: 85,  buy: 0, sell: 2400, loot: true, boss: true, set: 'tempest',     desc: '[ชุดมังกรพายุ 1/2] ดาบมังกรแห่งพายุ' },
+  tw_plate:    { id: 'tw_plate',    name: 'เกราะมังกรพายุ',         slot: 'armor',  req: 45, def: 48,  buy: 0, sell: 2200, loot: true, boss: true, set: 'tempest',     desc: '[ชุดมังกรพายุ 2/2] เกราะมังกรแห่งพายุ' },
+  g_lance:     { id: 'g_lance',     name: 'โล่หอกผู้พิทักษ์ปราการ',  slot: 'weapon', req: 55, atk: 112, def: 18, jobReq: 'Guardian',     buy: 0, sell: 5400, craft: true, desc: '[Class 2: Guardian] หอกศึกติดโล่ราชสีห์ทอง เสริมทั้ง ATK +112 และ DEF +18' },
+  d_rapier:    { id: 'd_rapier',    name: 'ดาบเรเปียร์พายุคมวายุ',   slot: 'weapon', req: 55, atk: 128,       jobReq: 'Duelist',      buy: 0, sell: 5700, craft: true, desc: '[Class 2: Duelist] ดาบเรเปียร์อัญมณีทับทิมสายลม ฟันรัวเฉียบคมสูงสุด' },
+  h_bow:       { id: 'h_bow',       name: 'ธนูเจาะเกราะวายุ',        slot: 'weapon', req: 55, atk: 124,       jobReq: 'Hunter',       buy: 0, sell: 5600, craft: true, desc: '[Class 2: Hunter] ธนูยาวมรกตติดขนเหยี่ยวทอง ยิงศรลมทะลวงเกราะ' },
+  t_dagger:    { id: 't_dagger',    name: 'กริชเงาจันทรา',          slot: 'weapon', req: 55, atk: 120,       jobReq: 'Trickster',    buy: 0, sell: 5500, craft: true, desc: '[Class 2: Trickster] กริชโค้งออบซิเดียนประกายจันทร์เสี้ยว คล่องตัวสูง' },
+  b_crozier:   { id: 'b_crozier',   name: 'คฑามหาวิหารศักดิ์สิทธิ์', slot: 'weapon', req: 55, atk: 108, def: 12, jobReq: 'Bishop',       buy: 0, sell: 5450, craft: true, desc: '[Class 2: Bishop] คฑาปีกทูตสวรรค์ทองคำขาว เสริมพลังศักดิ์สิทธิ์และป้องกัน' },
+  m_knuckle:   { id: 'm_knuckle',   name: 'สนับมืออัสนีบาต',        slot: 'weapon', req: 55, atk: 130,       jobReq: 'Monk',         buy: 0, sell: 5750, craft: true, desc: '[Class 2: Monk] สนับมือศึกเหล็กทองประจุสายฟ้าอัสนีบาต หมัดหนักทะลวงศัตรู' },
+  e_staff:     { id: 'e_staff',     name: 'คฑาธาตุมหาพิโรธ',        slot: 'weapon', req: 55, atk: 135,       jobReq: 'Elementalist', buy: 0, sell: 5900, craft: true, desc: '[Class 2: Elementalist] คฑาผลึกเพลิง-น้ำแข็ง-สายฟ้า พลังทำลายล้างสูงสุด' },
+  my_grimoire: { id: 'my_grimoire', name: 'คทาผนึกอาคมลี้ลับ',      slot: 'weapon', req: 55, atk: 126,       jobReq: 'Mystic',       buy: 0, sell: 5650, craft: true, desc: '[Class 2: Mystic] คทาอเมทิสต์วงแหวนรูนพร้อมคัมภีร์อาคมลอยตัว' }
+  };
+
+  const LOCAL_CRAFT_RECIPES = {
+  g_lance:     { id: 'g_lance',     slot: 'weapon', reqLevel: 55, jobReq: 'Guardian',     gold: 5800, mats: { stone: 25, ore: 18, wood: 10 } },
+  d_rapier:    { id: 'd_rapier',    slot: 'weapon', reqLevel: 55, jobReq: 'Duelist',      gold: 6200, mats: { ore: 24, stone: 15, jelly: 15 } },
+  h_bow:       { id: 'h_bow',       slot: 'weapon', reqLevel: 55, jobReq: 'Hunter',       gold: 6000, mats: { wood: 25, ore: 15, spore: 18 } },
+  t_dagger:    { id: 't_dagger',    slot: 'weapon', reqLevel: 55, jobReq: 'Trickster',    gold: 5900, mats: { ore: 20, jelly: 20, spore: 15 } },
+  b_crozier:   { id: 'b_crozier',   slot: 'weapon', reqLevel: 55, jobReq: 'Bishop',       gold: 5850, mats: { herb: 25, stone: 15, wood: 15 } },
+  m_knuckle:   { id: 'm_knuckle',   slot: 'weapon', reqLevel: 55, jobReq: 'Monk',         gold: 6250, mats: { stone: 28, ore: 16, jelly: 12 } },
+  e_staff:     { id: 'e_staff',     slot: 'weapon', reqLevel: 55, jobReq: 'Elementalist', gold: 6500, mats: { stone: 22, ore: 22, herb: 15 } },
+  my_grimoire: { id: 'my_grimoire', slot: 'weapon', reqLevel: 55, jobReq: 'Mystic',       gold: 6100, mats: { herb: 20, ore: 18, stone: 15, spore: 12 } }
+  };
+
+  function getCraftRecipes(c) {
+    return (c && c.craftRecipes) ? c.craftRecipes : LOCAL_CRAFT_RECIPES;
+  }
+
+  const UPGRADE_MAX = 10;
+
+  const LOCAL_UPGRADE_RULES = {
+    1:  { gold: 80,   mats: { jelly: 2 },              rate: 1.00 },
+    2:  { gold: 150,  mats: { jelly: 4 },              rate: 1.00 },
+    3:  { gold: 260,  mats: { jelly: 5, spore: 2 },    rate: 1.00 },
+    4:  { gold: 400,  mats: { spore: 4 },              rate: 0.90 },
+    5:  { gold: 600,  mats: { spore: 6, stone: 2 },    rate: 0.80 },
+    6:  { gold: 900,  mats: { spore: 8, stone: 4 },    rate: 0.70 },
+    7:  { gold: 1300, mats: { stone: 6 },              rate: 0.60 },
+    8:  { gold: 1900, mats: { stone: 9 },              rate: 0.45 },
+    9:  { gold: 2700, mats: { stone: 12 },             rate: 0.35 },
+    10: { gold: 3800, mats: { stone: 16, spore: 10 },  rate: 0.25 }
+  };
+
+  function getUpgradeRules(c) {
+    return (c && c.upgradeRules) ? c.upgradeRules : LOCAL_UPGRADE_RULES;
+  }
+
+  function itemUpgradeLevel(c, id) {
+    if (!c || !c.upgrades || !id) return 0;
+    return Math.max(0, Math.min(UPGRADE_MAX, Math.floor(Number(c.upgrades[id]) || 0)));
+  }
+
+  function upgradeBonusValue(item, lv) {
+    const level = Math.max(0, Math.min(UPGRADE_MAX, Math.floor(Number(lv) || 0)));
+    if (!item || !item.slot || level <= 0) return 0;
+    if (item.slot === 'weapon') {
+      return Math.round((item.atk || 0) * level * 0.2) + level * 2 +
+             (level >= 5 ? 4 : 0) + (level >= 8 ? 6 : 0) + (level >= 10 ? 10 : 0);
+    }
+    if (item.slot === 'armor') {
+      return Math.round((item.def || 0) * level * 0.18) + level +
+             (level >= 5 ? 2 : 0) + (level >= 8 ? 4 : 0) + (level >= 10 ? 6 : 0);
+    }
+    return 0;
+  }
+
+
+  // --- ระบบ Character Progression: Skill Tree (Tank vs DPS), Passive, Title, Trait & Stat Preset ---
+  const PROGRESSION_STORAGE_KEY = 'skyfarer_progression_v1';
+
+  const SKILL_TREES = {
+    Fighter: {
+      tank: [
+        { id: 'ft_t1', name: 'เหล็กกล้าคุ้มกัน', maxLv: 3, cost: 1, reqBranchPts: 0,
+          effect: lv => ({ defFlat: lv * 8, takenMult: 1 - lv * 0.05 }),
+          desc: lv => `DEF +${lv * 8} · ลดดาเมจรับ ${lv * 5}%` },
+        { id: 'ft_t2', name: 'ปราการสะท้อน',   maxLv: 3, cost: 1, reqBranchPts: 2,
+          effect: lv => ({ hpBonus: lv * 140, defFlat: lv * 6 }),
+          desc: lv => `Max HP +${lv * 140} · DEF +${lv * 6}` }
+      ],
+      dps: [
+        { id: 'ft_d1', name: 'คมดาบสังหาร',     maxLv: 3, cost: 1, reqBranchPts: 0,
+          effect: lv => ({ atkMult: 1 + lv * 0.08, critBonus: lv * 0.04 }),
+          desc: lv => `ATK +${lv * 8}% · คริ +${lv * 4}%` },
+        { id: 'ft_d2', name: 'พายุคลั่ง',       maxLv: 3, cost: 1, reqBranchPts: 2,
+          effect: lv => ({ skillMult: 1 + lv * 0.12, hasteMult: 1 - lv * 0.05 }),
+          desc: lv => `สกิลแรงขึ้น +${lv * 12}% · ตีไวขึ้น ${lv * 5}%` }
+      ]
+    },
+    Scout: {
+      tank: [
+        { id: 'sc_t1', name: 'ย่างก้าวหลบหลีก', maxLv: 3, cost: 1, reqBranchPts: 0,
+          effect: lv => ({ takenMult: 1 - lv * 0.05, hpBonus: lv * 70 }),
+          desc: lv => `ลดดาเมจรับ ${lv * 5}% · Max HP +${lv * 70}` },
+        { id: 'sc_t2', name: 'โล่ลมปราณ',      maxLv: 3, cost: 1, reqBranchPts: 2,
+          effect: lv => ({ defFlat: lv * 10, hasteMult: 1 - lv * 0.04 }),
+          desc: lv => `DEF +${lv * 10} · ตีไวขึ้น ${lv * 4}%` }
+      ],
+      dps: [
+        { id: 'sc_d1', name: 'ศรคมแม่นยำ',     maxLv: 3, cost: 1, reqBranchPts: 0,
+          effect: lv => ({ atkMult: 1 + lv * 0.08, critBonus: lv * 0.05 }),
+          desc: lv => `ATK +${lv * 8}% · คริ +${lv * 5}%` },
+        { id: 'sc_d2', name: 'พายุศรซ้อน',      maxLv: 3, cost: 1, reqBranchPts: 2,
+          effect: lv => ({ skillMult: 1 + lv * 0.13, hasteMult: 1 - lv * 0.05 }),
+          desc: lv => `สกิลแรงขึ้น +${lv * 13}% · ตีไวขึ้น ${lv * 5}%` }
+      ]
+    },
+    Acolyte: {
+      tank: [
+        { id: 'ac_t1', name: 'ศรัทธาคุ้มภัย',   maxLv: 3, cost: 1, reqBranchPts: 0,
+          effect: lv => ({ defFlat: lv * 9, hpBonus: lv * 110 }),
+          desc: lv => `DEF +${lv * 9} · Max HP +${lv * 110}` },
+        { id: 'ac_t2', name: 'เกราะแสงศักดิ์สิทธิ์', maxLv: 3, cost: 1, reqBranchPts: 2,
+          effect: lv => ({ takenMult: 1 - lv * 0.06, hpBonus: lv * 120 }),
+          desc: lv => `ลดดาเมจรับ ${lv * 6}% · Max HP +${lv * 120}` }
+      ],
+      dps: [
+        { id: 'ac_d1', name: 'หมัดแสงพิพากษา',  maxLv: 3, cost: 1, reqBranchPts: 0,
+          effect: lv => ({ atkMult: 1 + lv * 0.08, critBonus: lv * 0.04 }),
+          desc: lv => `ATK +${lv * 8}% · คริ +${lv * 4}%` },
+        { id: 'ac_d2', name: 'อัสนีแห่งวิหาร',  maxLv: 3, cost: 1, reqBranchPts: 2,
+          effect: lv => ({ skillMult: 1 + lv * 0.12, atkMult: 1 + lv * 0.04 }),
+          desc: lv => `สกิลแรงขึ้น +${lv * 12}% · ATK +${lv * 4}%` }
+      ]
+    },
+    Mage: {
+      tank: [
+        { id: 'mg_t1', name: 'ม่านเวทต้านทาน',  maxLv: 3, cost: 1, reqBranchPts: 0,
+          effect: lv => ({ defFlat: lv * 8, takenMult: 1 - lv * 0.05 }),
+          desc: lv => `DEF +${lv * 8} · ลดดาเมจรับ ${lv * 5}%` },
+        { id: 'mg_t2', name: 'ปราการคริสตัล',   maxLv: 3, cost: 1, reqBranchPts: 2,
+          effect: lv => ({ hpBonus: lv * 130, defFlat: lv * 7 }),
+          desc: lv => `Max HP +${lv * 130} · DEF +${lv * 7}` }
+      ],
+      dps: [
+        { id: 'mg_d1', name: 'แกนเวทระเบิดพลัง', maxLv: 3, cost: 1, reqBranchPts: 0,
+          effect: lv => ({ atkMult: 1 + lv * 0.09, critBonus: lv * 0.04 }),
+          desc: lv => `ATK +${lv * 9}% · คริ +${lv * 4}%` },
+        { id: 'mg_d2', name: 'มหาพายุเวทมนตร์', maxLv: 3, cost: 1, reqBranchPts: 2,
+          effect: lv => ({ skillMult: 1 + lv * 0.14, hasteMult: 1 - lv * 0.04 }),
+          desc: lv => `สกิลแรงขึ้น +${lv * 14}% · ตีไวขึ้น ${lv * 4}%` }
+      ]
+    }
+  };
+  SKILL_TREES.Guardian = SKILL_TREES.Fighter;
+  SKILL_TREES.Duelist = SKILL_TREES.Fighter;
+  SKILL_TREES.Hunter = SKILL_TREES.Scout;
+  SKILL_TREES.Trickster = SKILL_TREES.Scout;
+  SKILL_TREES.Bishop = SKILL_TREES.Acolyte;
+  SKILL_TREES.Monk = SKILL_TREES.Acolyte;
+  SKILL_TREES.Elementalist = SKILL_TREES.Mage;
+  SKILL_TREES.Mystic = SKILL_TREES.Mage;
+
+  const PASSIVE_SKILLS = [
+    { id: 'ps_vitality', name: 'พละกำลังนักผจญภัย', reqLv: 1,  effect: { hpBonus: 90, defFlat: 4 },         desc: 'Max HP +90 · DEF +4' },
+    { id: 'ps_precision', name: 'สายตาเฉียบคม',        reqLv: 10, effect: { critBonus: 0.06, atkMult: 1.05 }, desc: 'คริ +6% · ATK +5%' },
+    { id: 'ps_swiftness', name: 'จังหวะต่อสู้ลื่นไหล',  reqLv: 20, effect: { hasteMult: 0.92, skillMult: 1.08 }, desc: 'ตีไวขึ้น 8% · สกิลแรงขึ้น +8%' },
+    { id: 'ps_aegis',     name: 'เกราะแห่งสายลมฟ้า',   reqLv: 35, effect: { takenMult: 0.92, hpBonus: 180 },  desc: 'ลดดาเมจรับ 8% · Max HP +180' }
+  ];
+
+  const CHARACTER_TITLES = [
+    { id: 'novice_t',   name: 'ผู้เริ่มต้นแห่งนภา', reqLv: 1,  effect: { atkMult: 1.02 },                 desc: 'ATK +2%' },
+    { id: 'guardian_t', name: 'ผู้พิทักษ์ด่านหน้า',  reqLv: 15, effect: { atkMult: 1.06, defFlat: 6 },     desc: 'ATK +6% · DEF +6' },
+    { id: 'sky_lord_t', name: 'ราชันแห่งเกาะลอยฟ้า', reqLv: 45, effect: { atkMult: 1.12, skillMult: 1.10 }, desc: 'ATK +12% · สกิลแรงขึ้น +10%' }
+  ];
+
+  const CHARACTER_TRAITS = [
+    { id: 'balanced', name: 'สมดุลรอบด้าน', effect: { atkMult: 1.05, defFlat: 5 },     desc: 'ATK +5% · DEF +5' },
+    { id: 'brawler',  name: 'นักรบสายลุย',  effect: { atkMult: 1.10, critBonus: 0.05 }, desc: 'ATK +10% · คริ +5%' },
+    { id: 'bastion',  name: 'ป้อมปราการ',    effect: { hpBonus: 160, takenMult: 0.92 }, desc: 'Max HP +160 · ลดดาเมจรับ 8%' }
+  ];
+
+  function totalSkillPointsForLevel(lv) {
+    const level = Math.max(1, Number(lv) || 1);
+    return Math.floor((level - 1) / 2) + 1;
+  }
+
+  function spentSkillTreePoints(c) {
+    const ranks = (c && c.skillTree) || {};
+    return Object.values(ranks).reduce((s, v) => s + Math.max(0, Number(v) || 0), 0);
+  }
+
+  function availableSkillPoints(c) {
+    if (!c) return 0;
+    return Math.max(0, totalSkillPointsForLevel(c.level) - spentSkillTreePoints(c));
+  }
+
+  function getProgressionBonuses(c) {
+    const out = {
+      atkMult: 1,
+      defFlat: 0,
+      hpBonus: 0,
+      skillMult: 1,
+      hasteMult: 1,
+      critBonus: 0,
+      takenMult: 1
+    };
+    if (!c) return out;
+
+    const tree = SKILL_TREES[c.job];
+    const ranks = c.skillTree || {};
+    if (tree) {
+      Object.values(tree).flat().forEach(node => {
+        const lv = Math.min(node.maxLv, Math.max(0, Number(ranks[node.id]) || 0));
+        if (!lv || typeof node.effect !== 'function') return;
+        const eff = node.effect(lv);
+        if (eff.atkMult) out.atkMult *= eff.atkMult;
+        if (eff.defFlat) out.defFlat += eff.defFlat;
+        if (eff.hpBonus) out.hpBonus += eff.hpBonus;
+        if (eff.skillMult) out.skillMult *= eff.skillMult;
+        if (eff.hasteMult) out.hasteMult *= eff.hasteMult;
+        if (eff.critBonus) out.critBonus += eff.critBonus;
+        if (eff.takenMult) out.takenMult *= eff.takenMult;
+      });
+    }
+
+    const activePassives = Array.isArray(c.passives) ? c.passives : [];
+    activePassives.forEach(pid => {
+      const ps = PASSIVE_SKILLS.find(x => x.id === pid);
+      if (!ps || (c.level || 1) < ps.reqLv) return;
+      const eff = ps.effect || {};
+      if (eff.atkMult) out.atkMult *= eff.atkMult;
+      if (eff.defFlat) out.defFlat += eff.defFlat;
+      if (eff.hpBonus) out.hpBonus += eff.hpBonus;
+      if (eff.skillMult) out.skillMult *= eff.skillMult;
+      if (eff.hasteMult) out.hasteMult *= eff.hasteMult;
+      if (eff.critBonus) out.critBonus += eff.critBonus;
+      if (eff.takenMult) out.takenMult *= eff.takenMult;
+    });
+
+    const titleDef = CHARACTER_TITLES.find(t => t.id === c.titleId && (c.level || 1) >= t.reqLv);
+    if (titleDef && titleDef.effect) {
+      if (titleDef.effect.atkMult) out.atkMult *= titleDef.effect.atkMult;
+      if (titleDef.effect.defFlat) out.defFlat += titleDef.effect.defFlat;
+      if (titleDef.effect.hpBonus) out.hpBonus += titleDef.effect.hpBonus;
+      if (titleDef.effect.skillMult) out.skillMult *= titleDef.effect.skillMult;
+    }
+
+    const traitDef = CHARACTER_TRAITS.find(tr => tr.id === c.traitId);
+    if (traitDef && traitDef.effect) {
+      if (traitDef.effect.atkMult) out.atkMult *= traitDef.effect.atkMult;
+      if (traitDef.effect.defFlat) out.defFlat += traitDef.effect.defFlat;
+      if (traitDef.effect.hpBonus) out.hpBonus += traitDef.effect.hpBonus;
+      if (traitDef.effect.critBonus) out.critBonus += traitDef.effect.critBonus;
+      if (traitDef.effect.takenMult) out.takenMult *= traitDef.effect.takenMult;
+    }
+
+    return out;
+  }
+
+  const expToNext = level => Math.floor(40 * Math.pow(level, 1.6));
+  const maxHp = c => 50 + c.sta * 10 + c.level * 5 + (typeof getProgressionBonuses === 'function' ? getProgressionBonuses(c).hpBonus : 0);
+  const attackPower = c => (5 + c[jobOf(c).main] * 1.5 + bonus(c, 'weapon', 'atk')) * (typeof getProgressionBonuses === 'function' ? getProgressionBonuses(c).atkMult : 1);
+  const defensePower = c => Math.floor(c.sta * 0.3 + bonus(c, 'armor', 'def') + bonus(c, 'weapon', 'def') + (typeof getProgressionBonuses === 'function' ? getProgressionBonuses(c).defFlat : 0));
+  const attackDelay = c => Math.max(420, (1000 - c.dex * 5) * (typeof getProgressionBonuses === 'function' ? getProgressionBonuses(c).hasteMult : 1));
+
+  function cleanAssetBase() {
+    const base = String(ASSET_URL || '').trim().replace(/\/+$/, '');
+    if (!base || base.includes('YOUR_USERNAME')) return '';
+    return base;
+  }
+</script>
