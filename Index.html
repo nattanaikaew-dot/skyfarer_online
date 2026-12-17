@@ -929,6 +929,57 @@
   }
   .chat-form { display: flex; gap: 6px; }
   .chat-form input { flex: 1; min-width: 0; }
+
+  .npc-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.56);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 999;
+  }
+  .npc-modal-card {
+    width: 100%;
+    max-width: 520px;
+    max-height: 86dvh;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 2px solid #93c5fd;
+    border-radius: 16px;
+    padding: 14px 16px 16px;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .npc-modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1.5px solid #e2e8f0;
+    padding-bottom: 8px;
+  }
+  .npc-modal-head h3 { font-size: 1.05rem; color: #0f2942; }
+  .npc-modal-desc { margin: 0; font-size: .84rem; color: #475569; line-height: 1.45; }
+  .npc-warp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .npc-action-box {
+    background: #f8fcff;
+    border: 1px solid #d5eaf7;
+    border-radius: 11px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: .85rem;
+  }
+
 </style>
 </head>
 <body>
@@ -1095,6 +1146,18 @@
     </div>
   </section>
 
+  
+  <div id="npcModal" class="npc-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="npcModalTitle">
+    <div class="npc-modal-card">
+      <div class="npc-modal-head">
+        <h3 id="npcModalTitle">NPC</h3>
+        <button type="button" class="mini secondary" onclick="closeNpcModal()">✕ ปิด</button>
+      </div>
+      <p id="npcModalDesc" class="npc-modal-desc"></p>
+      <div id="npcModalBody"></div>
+    </div>
+  </div>
+
   <p id="message" role="status"></p>
 </main>
 
@@ -1115,10 +1178,16 @@
   const ASSET_URL = 'https://nattanaikaew-dot.github.io/skyfarer_online';
 
   const ASSET_FILES = {
-    // 1. ฉากแผนที่ (3 ภาพ)
+    // 1. ฉากแผนที่ (9 ภาพ)
     map_town:          'map_town.jpg',
     map_forest:        'map_forest.jpg',
     map_sky:           'map_sky.jpg',
+    map_farm:          '01_farm_village.jpg',
+    map_shrine:        '02_mystic_forest_shrine.jpg',
+    map_desert:        '03_desert_ruins.jpg',
+    map_harbor:        '04_harbor_town.jpg',
+    map_snow:          '06_snow_village.jpg',
+    map_capital:       '07_royal_capital.jpg',
     // 2. มอนสเตอร์ (7 ตัว)
     mob_puffball:      'mob_puffball.png',
     mob_mushcap:       'mob_mushcap.png',
@@ -1142,6 +1211,9 @@
     hero_monk:         'hero_monk.png',
     hero_mystic:       'hero_mystic.png',
     npc_blacksmith:    'npc_blacksmith.png',
+    npc_quest:         'npc_quest.png',
+    npc_warp:          'npc_warp.png',
+    npc_crafter:       'npc_crafter.png',
     // 4. ไอคอนไอเทมกระเป๋าและร้านค้า (8 ชิ้น)
     item_potion:       'item_potion.png',
     item_sppotion:           'item_sppotion.png',
@@ -1246,12 +1318,18 @@
     'skill_astral_rift': 'skill_astral_rift.png',
   };
 
-  const MAPS = ['town', 'forest', 'sky'];
+  const MAPS = ['town', 'farm', 'forest', 'shrine', 'desert', 'harbor', 'snow', 'sky', 'capital'];
 
   const MAP_META = {
-    town:   { title: 'เมืองเริ่มต้น (Town)',   img: 'map_town',   bg: '#8fcf78', spawnY: [70, 380],  walkY: [48, 392] },
-    forest: { title: 'ป่าพงไพร (Forest)',      img: 'map_forest', bg: '#5f9e6e', spawnY: [72, 372],  walkY: [48, 388] },
-    sky:    { title: 'เกาะลอยฟ้า (Sky Isles)', img: 'map_sky',    bg: '#bfe3f5', spawnY: [100, 375], walkY: [58, 400] }
+    town:    { title: 'เมืองเริ่มต้น (Town)',           img: 'map_town',    bg: '#8fcf78', spawnY: [70, 380],  walkY: [48, 392] },
+    farm:    { title: 'หมู่บ้านเกษตร (Farm Village)',  img: 'map_farm',    bg: '#8ec96a', spawnY: [80, 375],  walkY: [54, 392] },
+    forest:  { title: 'ป่าพงไพร (Forest)',              img: 'map_forest',  bg: '#5f9e6e', spawnY: [72, 372],  walkY: [48, 388] },
+    shrine:  { title: 'ศาลเวทมนตร์ (Mystic Shrine)',   img: 'map_shrine',  bg: '#4b9e78', spawnY: [78, 375],  walkY: [52, 392] },
+    desert:  { title: 'วิหารทะเลทราย (Desert Ruins)',   img: 'map_desert',  bg: '#e5a967', spawnY: [82, 375],  walkY: [54, 392] },
+    harbor:  { title: 'เมืองท่า (Harbor Town)',         img: 'map_harbor',  bg: '#68b5d8', spawnY: [82, 375],  walkY: [54, 392] },
+    snow:    { title: 'หมู่บ้านหิมะ (Snow Village)',    img: 'map_snow',    bg: '#dceefa', spawnY: [80, 375],  walkY: [54, 392] },
+    sky:     { title: 'เกาะลอยฟ้า (Sky Isles)',         img: 'map_sky',     bg: '#bfe3f5', spawnY: [100, 375], walkY: [58, 400] },
+    capital: { title: 'นครหลวง (Royal Capital)',       img: 'map_capital', bg: '#7cb875', spawnY: [80, 375],  walkY: [54, 392] }
   };
 
   // NPC ประจำเขตปลอดภัยในเมืองเริ่มต้น (คลิกที่ตัว NPC บนฉากเพื่อเปิดหน้าต่างตีบวกได้ทันที)
@@ -1262,20 +1340,106 @@
       badge: '🔨 ตีบวก (+1~+10)',
       img: 'npc_blacksmith',
       x: 72,
-      y: 148,
-      size: 72,
-      radius: 40
+      y: 120,
+      size: 68,
+      radius: 36,
+      ringColor: 'rgba(245, 158, 11, 0.25)',
+      ringStroke: 'rgba(253, 224, 71, 0.92)',
+      badgeFill: '#b45309',
+      fallbackColor: '#a86a3d'
+    },
+    {
+      id: 'quest_master',
+      name: 'ผู้คุมเควส ลูน่า',
+      badge: '📜 เควส & รายวัน',
+      img: 'npc_quest',
+      x: 72,
+      y: 205,
+      size: 68,
+      radius: 36,
+      ringColor: 'rgba(16, 185, 129, 0.25)',
+      ringStroke: 'rgba(110, 231, 183, 0.95)',
+      badgeFill: '#047857',
+      fallbackColor: '#059669'
+    },
+    {
+      id: 'warp_keeper',
+      name: 'ผู้ดูแลวาร์ป โซล',
+      badge: '🌀 วาร์ปแผนที่',
+      img: 'npc_warp',
+      x: 72,
+      y: 290,
+      size: 68,
+      radius: 36,
+      ringColor: 'rgba(14, 165, 233, 0.25)',
+      ringStroke: 'rgba(125, 211, 252, 0.95)',
+      badgeFill: '#0369a1',
+      fallbackColor: '#0284c7'
+    },
+    {
+      id: 'armorer',
+      name: 'ช่างคราฟ เอลวิน',
+      badge: '⚒️ คราฟอาวุธ/เกราะ',
+      img: 'npc_crafter',
+      x: 72,
+      y: 375,
+      size: 68,
+      radius: 36,
+      ringColor: 'rgba(139, 92, 246, 0.25)',
+      ringStroke: 'rgba(196, 181, 253, 0.95)',
+      badgeFill: '#6d28d9',
+      fallbackColor: '#7c3aed'
     }
   ];
 
   const MONSTERS = [
-    { name: 'Sky Golem',   img: 'mob_golem',     art: 'Rockling',  size: 74, level: 30, hp: 1400, atk: 75,  exp: 400,  gold: 60,  color: '#c9b27a', count: 4, map: 'sky',    drops: { stone: 0.8, iarmor: 0.03 } },
-    { name: 'Storm Drake', img: 'mob_drake',     art: 'Emberling', size: 82, level: 50, hp: 3200, atk: 130, exp: 1000, gold: 110, color: '#4a6fd1', count: 3, map: 'sky',    drops: { stone: 1,   isword: 0.05 } },
-    { name: 'Thornback',   img: 'mob_thornback', art: 'Thornback', size: 60, level: 11, hp: 320,  atk: 28,  exp: 90,   gold: 22,  color: '#2e6b4f', count: 4, map: 'forest', drops: { stone: 0.5, isword: 0.03 } },
-    { name: 'Emberling',   img: 'mob_emberling', art: 'Emberling', size: 58, level: 14, hp: 520,  atk: 40,  exp: 130,  gold: 30,  color: '#b4322a', count: 3, map: 'forest', drops: { stone: 0.6, iarmor: 0.02 } },
-    { name: 'Puffball',    img: 'mob_puffball',  art: 'Puffball',  size: 48, level: 1,  hp: 30,   atk: 4,   exp: 15,   gold: 3,   color: '#f28ab2', count: 4, map: 'town',   drops: { jelly: 0.5, wsword: 0.02 } },
-    { name: 'Mushcap',     img: 'mob_mushcap',   art: 'Mushcap',   size: 52, level: 4,  hp: 80,   atk: 9,   exp: 30,   gold: 7,   color: '#d9603b', count: 3, map: 'town',   drops: { spore: 0.4, larmor: 0.03 } },
-    { name: 'Rockling',    img: 'mob_rockling',  art: 'Rockling',  size: 56, level: 8,  hp: 180,  atk: 18,  exp: 60,   gold: 15,  color: '#7b8794', count: 2, map: 'town',   drops: { stone: 0.4, isword: 0.02 } }
+    // --- Town (เมืองเริ่มต้น: Lv.1 - Lv.9) ---
+    { name: 'Puffball',        img: 'mob_puffball',  art: 'Puffball',  size: 48, level: 1,  hp: 30,   atk: 4,   exp: 15,   gold: 3,   color: '#f28ab2', count: 4, map: 'town',    drops: { jelly: 0.65, wsword: 0.04, potion: 0.15 } },
+    { name: 'Dew Slapling',    img: 'mob_puffball',  art: 'Puffball',  size: 50, level: 2,  hp: 45,   atk: 6,   exp: 22,   gold: 5,   color: '#7dd3fc', count: 3, map: 'town',    drops: { jelly: 0.70, herb: 0.35, sppotion: 0.12 } },
+    { name: 'Mushcap',         img: 'mob_mushcap',   art: 'Mushcap',   size: 52, level: 4,  hp: 80,   atk: 9,   exp: 35,   gold: 8,   color: '#d9603b', count: 3, map: 'town',    drops: { spore: 0.60, larmor: 0.05, potion: 0.15 } },
+    { name: 'Spore Capling',   img: 'mob_mushcap',   art: 'Mushcap',   size: 54, level: 6,  hp: 130,  atk: 13,  exp: 50,   gold: 12,  color: '#f59e0b', count: 3, map: 'town',    drops: { spore: 0.65, herb: 0.40, isword: 0.03 } },
+    { name: 'Rockling',        img: 'mob_rockling',  art: 'Rockling',  size: 56, level: 8,  hp: 185,  atk: 18,  exp: 68,   gold: 16,  color: '#7b8794', count: 3, map: 'town',    drops: { stone: 0.55, ore: 0.35, isword: 0.04 } },
+
+    // --- Farm Village (หมู่บ้านเกษตร: Lv.2 - Lv.10) ---
+    { name: 'Field Boar',      img: 'mob_thornback', art: 'Thornback', size: 54, level: 2,  hp: 55,   atk: 6,   exp: 24,   gold: 6,   color: '#9a5b32', count: 3, map: 'farm',    drops: { jelly: 0.65, wood: 0.50, larmor: 0.03 } },
+    { name: 'Harvest Beetle',  img: 'mob_rockling',  art: 'Rockling',  size: 52, level: 5,  hp: 105,  atk: 11,  exp: 42,   gold: 10,  color: '#65a30d', count: 3, map: 'farm',    drops: { wood: 0.60, spore: 0.40, fish: 0.25 } },
+    { name: 'Straw Guardian',  img: 'mob_golem',     art: 'Rockling',  size: 62, level: 9,  hp: 240,  atk: 22,  exp: 82,   gold: 20,  color: '#eab308', count: 3, map: 'farm',    drops: { stone: 0.55, wood: 0.55, iarmor: 0.04, rk_plate: 0.015 } },
+
+    // --- Forest (ป่าพงไพร: Lv.10 - Lv.18) ---
+    { name: 'Thornback',       img: 'mob_thornback', art: 'Thornback', size: 60, level: 11, hp: 330,  atk: 28,  exp: 105,  gold: 25,  color: '#2e6b4f', count: 4, map: 'forest',  drops: { stone: 0.60, wood: 0.45, isword: 0.05, rk_blade: 0.015 } },
+    { name: 'Bramble Stalker', img: 'mob_mushcap',   art: 'Mushcap',   size: 58, level: 13, hp: 440,  atk: 35,  exp: 135,  gold: 32,  color: '#15803d', count: 3, map: 'forest',  drops: { spore: 0.65, herb: 0.50, sppotion: 0.18 } },
+    { name: 'Emberling',       img: 'mob_emberling', art: 'Emberling', size: 60, level: 15, hp: 560,  atk: 42,  exp: 165,  gold: 38,  color: '#b4322a', count: 3, map: 'forest',  drops: { stone: 0.70, ore: 0.45, iarmor: 0.05, ew_blade: 0.015 } },
+    { name: 'Ancient Treant',  img: 'mob_golem',     art: 'Rockling',  size: 72, level: 18, hp: 820,  atk: 54,  exp: 225,  gold: 48,  color: '#166534', count: 2, map: 'forest',  drops: { wood: 0.85, stone: 0.65, ew_plate: 0.02 } },
+
+    // --- Mystic Shrine (ศาลเวทมนตร์: Lv.16 - Lv.25) ---
+    { name: 'Wisp Sprite',     img: 'mob_puffball',  art: 'Puffball',  size: 54, level: 16, hp: 620,  atk: 46,  exp: 180,  gold: 42,  color: '#67e8f9', count: 3, map: 'shrine',  drops: { spore: 0.75, herb: 0.55, sppotion: 0.20 } },
+    { name: 'Rune Sentinel',   img: 'mob_rockling',  art: 'Rockling',  size: 64, level: 20, hp: 960,  atk: 60,  exp: 260,  gold: 54,  color: '#38bdf8', count: 3, map: 'shrine',  drops: { stone: 0.75, ore: 0.55, ew_blade: 0.02, ew_plate: 0.02 } },
+    { name: 'Shrine Phantom',  img: 'mob_emberling', art: 'Emberling', size: 66, level: 24, hp: 1320, atk: 74,  exp: 350,  gold: 68,  color: '#818cf8', count: 3, map: 'shrine',  drops: { herb: 0.70, stone: 0.75, iarmor: 0.06 } },
+
+    // --- Desert Ruins (วิหารทะเลทราย: Lv.22 - Lv.32) ---
+    { name: 'Dune Stalker',    img: 'mob_emberling', art: 'Emberling', size: 62, level: 22, hp: 940,  atk: 58,  exp: 270,  gold: 52,  color: '#ea580c', count: 3, map: 'desert',  drops: { stone: 0.80, ore: 0.50, potion: 0.20 } },
+    { name: 'Sand Scarab',     img: 'mob_thornback', art: 'Thornback', size: 58, level: 26, hp: 1280, atk: 72,  exp: 360,  gold: 66,  color: '#d97706', count: 3, map: 'desert',  drops: { ore: 0.75, stone: 0.70, isword: 0.06 } },
+    { name: 'Tomb Colossus',   img: 'mob_golem',     art: 'Rockling',  size: 76, level: 31, hp: 1850, atk: 92,  exp: 510,  gold: 85,  color: '#b45309', count: 2, map: 'desert',  drops: { stone: 0.90, ore: 0.70, iarmor: 0.07, ew_plate: 0.025 } },
+
+    // --- Harbor Town (เมืองท่า: Lv.26 - Lv.36) ---
+    { name: 'Harbor Crab',     img: 'mob_rockling',  art: 'Rockling',  size: 58, level: 26, hp: 1180, atk: 68,  exp: 340,  gold: 58,  color: '#0284c7', count: 3, map: 'harbor',  drops: { stone: 0.75, ore: 0.55, fish: 0.45 } },
+    { name: 'Tide Serpent',    img: 'mob_drake',     art: 'Emberling', size: 68, level: 31, hp: 1680, atk: 86,  exp: 470,  gold: 76,  color: '#0ea5e9', count: 3, map: 'harbor',  drops: { fish: 0.55, ore: 0.65, sppotion: 0.22 } },
+    { name: 'Abyssal Raider',  img: 'mob_golem',     art: 'Rockling',  size: 74, level: 35, hp: 2250, atk: 105, exp: 620,  gold: 96,  color: '#0369a1', count: 2, map: 'harbor',  drops: { ore: 0.85, stone: 0.80, isword: 0.08, iarmor: 0.08 } },
+
+    // --- Snow Village (หมู่บ้านหิมะ: Lv.35 - Lv.46) ---
+    { name: 'Frost Yeti',      img: 'mob_golem',     art: 'Rockling',  size: 70, level: 36, hp: 2050, atk: 96,  exp: 590,  gold: 82,  color: '#7dd3fc', count: 3, map: 'snow',    drops: { stone: 0.90, ore: 0.60, potion: 0.22 } },
+    { name: 'Glacier Wolf',    img: 'mob_thornback', art: 'Thornback', size: 62, level: 40, hp: 2550, atk: 114, exp: 740,  gold: 98,  color: '#bae6fd', count: 3, map: 'snow',    drops: { ore: 0.80, herb: 0.65, sppotion: 0.25 } },
+    { name: 'Blizzard Wyrm',   img: 'mob_drake',     art: 'Emberling', size: 80, level: 45, hp: 3350, atk: 138, exp: 960,  gold: 120, color: '#38bdf8', count: 2, map: 'snow',    drops: { stone: 0.95, ore: 0.80, tw_blade: 0.02, tw_plate: 0.02 } },
+
+    // --- Sky Isles (เกาะลอยฟ้า: Lv.30 - Lv.52) ---
+    { name: 'Sky Golem',       img: 'mob_golem',     art: 'Rockling',  size: 74, level: 30, hp: 1450, atk: 78,  exp: 420,  gold: 64,  color: '#c9b27a', count: 4, map: 'sky',     drops: { stone: 0.85, ore: 0.55, iarmor: 0.06 } },
+    { name: 'Cloud Strider',   img: 'mob_puffball',  art: 'Puffball',  size: 62, level: 38, hp: 2200, atk: 102, exp: 650,  gold: 88,  color: '#e0f2fe', count: 3, map: 'sky',     drops: { stone: 0.85, herb: 0.60, sppotion: 0.25 } },
+    { name: 'Storm Drake',     img: 'mob_drake',     art: 'Emberling', size: 84, level: 50, hp: 3450, atk: 136, exp: 1080, gold: 120, color: '#4a6fd1', count: 3, map: 'sky',     drops: { stone: 1.00, ore: 0.75, isword: 0.08, tw_blade: 0.025 } },
+
+    // --- Royal Capital (นครหลวง: Lv.48 - Lv.65) ---
+    { name: 'Royal Guard',     img: 'mob_drake',     art: 'Emberling', size: 78, level: 52, hp: 3900, atk: 148, exp: 1250, gold: 135, color: '#eab308', count: 3, map: 'capital', drops: { stone: 1.00, ore: 0.80, tw_plate: 0.025 } },
+    { name: 'Citadel Knight',  img: 'mob_golem',     art: 'Rockling',  size: 80, level: 58, hp: 4900, atk: 172, exp: 1620, gold: 165, color: '#f59e0b', count: 3, map: 'capital', drops: { ore: 0.95, stone: 1.00, tw_blade: 0.03, tw_plate: 0.03 } },
+    { name: 'Sovereign Warden',img: 'mob_drake',     art: 'Emberling', size: 88, level: 65, hp: 6400, atk: 205, exp: 2150, gold: 210, color: '#fde047', count: 2, map: 'capital', drops: { stone: 1.00, ore: 1.00, tw_blade: 0.05, tw_plate: 0.05, sppotion: 0.35 } }
   ];
 
   const LOCAL_ITEMS = {
@@ -1913,7 +2077,7 @@ const INK = '#17324d';
   }
 
   function drawTownNpcs(now) {
-    if (Game.map !== 'town' || typeof TOWN_NPCS === 'undefined') return;
+    if (Game.map !== 'capital' || typeof TOWN_NPCS === 'undefined') return;
     const g = ctx();
     TOWN_NPCS.forEach(npc => {
       const sprite = getAssetImage(npc.img);
@@ -1925,30 +2089,29 @@ const INK = '#17324d';
       g.save();
       g.translate(npc.x, npc.y);
 
-      // วงแสงเตาหลอมสีทองอบอุ่นใต้เท้าช่างตีเหล็ก
       const pulse = 1 + Math.sin(now / 260) * 0.06;
-      oval(near ? 'rgba(250, 204, 21, 0.34)' : 'rgba(245, 158, 11, 0.20)', 0, 16, 26 * pulse, 9 * pulse, false);
-      g.strokeStyle = near ? 'rgba(253, 224, 71, 0.95)' : 'rgba(245, 158, 11, 0.65)';
+      oval(npc.ringColor || 'rgba(245, 158, 11, 0.22)', 0, 16, 25 * pulse, 8.5 * pulse, false);
+      g.strokeStyle = npc.ringStroke || 'rgba(253, 224, 71, 0.92)';
       g.lineWidth = near ? 2.4 : 1.6;
       g.beginPath();
-      g.ellipse(0, 16, 27 * pulse, 9.5 * pulse, 0, 0, Math.PI * 2);
+      g.ellipse(0, 16, 26 * pulse, 9 * pulse, 0, 0, Math.PI * 2);
       g.stroke();
 
-      oval('rgba(0,0,0,.24)', 0, 17, 18, 5.5, false);
+      oval('rgba(0,0,0,.24)', 0, 17, 17, 5, false);
 
       g.save();
       g.translate(0, bob);
       if (sprite) {
         drawSpriteAnchored(g, sprite, size, 21);
       } else {
-        oval('#a86a3d', 0, 2, 13, 15);
-        oval('#fbd2b0', 0, -15, 11, 10);
+        oval(npc.fallbackColor || '#a86a3d', 0, 2, 12, 14);
+        oval('#fbd2b0', 0, -14, 10, 9);
       }
       g.restore();
 
       g.textAlign = 'center';
-      drawLabel(npc.badge, 0, -size + 14 + bob * 0.4, '#b45309', 'rgba(255, 251, 235, 0.96)', '700 11.5px Mitr, Sarabun, sans-serif');
-      drawLabel(npc.name, 0, 32, '#1e293b', 'rgba(255,255,255,0.95)', '700 12px Sarabun, sans-serif');
+      drawLabel(npc.badge, 0, -size + 16 + bob * 0.4, npc.badgeFill || '#b45309', 'rgba(255, 251, 235, 0.96)', '700 11px Mitr, Sarabun, sans-serif');
+      drawLabel(npc.name, 0, 31, '#1e293b', 'rgba(255,255,255,0.95)', '700 11.5px Sarabun, sans-serif');
       g.restore();
     });
 
@@ -2255,17 +2418,17 @@ const W = 640, H = 480;
   function goToBlacksmith() {
     if (!Game.running) return;
     if (Game.autoFarm) setAutoFarm(false, true);
-    const npc = (typeof TOWN_NPCS !== 'undefined' && TOWN_NPCS[0]) ? TOWN_NPCS[0] : { x: 72, y: 148 };
-    if (Game.map !== 'town') {
-      enterMap('town', Math.min(SAFE_X - 8, npc.x + 34));
+    const npc = (typeof TOWN_NPCS !== 'undefined' && TOWN_NPCS[0]) ? TOWN_NPCS[0] : { x: 72, y: 120 };
+    if (Game.map !== 'capital') {
+      enterMap('capital', Math.min(SAFE_X - 8, npc.x + 34));
     }
     Game.player.x = Math.min(SAFE_X - 8, npc.x + 34);
     Game.player.y = npc.y + 8;
     Game.target = null;
     Game.dest = null;
     sfx('coin');
-    addFloat(npc.x, npc.y - 44, '🔨 โรงตีเหล็กดาริน', '#fde047');
-    $('message').textContent = 'มาถึงโรงตีเหล็กของ ช่างตีเหล็ก ดาริน ในเมืองแล้ว!';
+    addFloat(npc.x, npc.y - 44, '🔨 โรงตีเหล็กดาริน (นครหลวง)', '#fde047');
+    $('message').textContent = 'มาถึงโรงตีเหล็กของ ช่างตีเหล็ก ดาริน ที่ นครหลวง (Royal Capital) แล้ว!';
     if (typeof openBlacksmithPanel === 'function') openBlacksmithPanel();
   }
 
@@ -2319,18 +2482,18 @@ const W = 640, H = 480;
       const [minY, maxY] = mapWalkBounds(Game.map);
       const rawX = (e.clientX - box.left) * W / box.width;
       const rawY = (e.clientY - box.top) * H / box.height;
-      const hitNpc = (Game.map === 'town' && typeof TOWN_NPCS !== 'undefined')
+      const hitNpc = (Game.map === 'capital' && typeof TOWN_NPCS !== 'undefined')
         ? TOWN_NPCS.find(n => dist(n, { x: rawX, y: rawY }) <= (n.radius || 38))
         : null;
-      if (hitNpc && hitNpc.id === 'blacksmith') {
+      if (hitNpc) {
         if (Game.autoFarm) setAutoFarm(false, true);
         Game.target = null;
-        const standPos = { x: Math.min(SAFE_X - 8, hitNpc.x + 34), y: Math.min(maxY, Math.max(minY, hitNpc.y + 8)) };
-        Game.dest = dist(Game.player, hitNpc) > 56 ? standPos : null;
+        const standPos = { x: Math.min(SAFE_X - 8, hitNpc.x + 36), y: Math.min(maxY, Math.max(minY, hitNpc.y + 6)) };
+        Game.dest = dist(Game.player, hitNpc) > 58 ? standPos : null;
         Game.clickRing = { x: hitNpc.x, y: hitNpc.y + 14, until: performance.now() + 420 };
         sfx('coin');
-        addFloat(hitNpc.x, hitNpc.y - 44, '🔨 เลือกอุปกรณ์ตีบวกได้เลย!', '#fde047');
-        if (typeof openBlacksmithPanel === 'function') openBlacksmithPanel();
+        addFloat(hitNpc.x, hitNpc.y - 42, hitNpc.badge, '#fde047');
+        if (typeof openNpcInteraction === 'function') openNpcInteraction(hitNpc.id);
         return;
       }
       const hitMob = Game.mobs.find(m => dist(m, { x: rawX, y: rawY }) < Math.max(26, (m.type.size || 52) * 0.48)) || null;
@@ -3081,6 +3244,172 @@ const bonus = (c, slot, key) => {
     updateUI();
   }
 
+
+  function closeNpcModal() {
+    const modal = $('npcModal');
+    if (modal) modal.hidden = true;
+  }
+
+  function warpToMapFromNpc(targetMap) {
+    if (!Game.running || !MAPS.includes(targetMap)) return;
+    const spawnX = targetMap === 'town' ? 68 : 48;
+    enterMap(targetMap, spawnX);
+    if (Game.player) addFloat(Game.player.x, Game.player.y - 42, '🌀 วาร์ปสำเร็จ!', '#7dd3fc', true);
+    if ($('message')) $('message').textContent = `วาร์ปไปยัง ${(MAP_META[targetMap] && MAP_META[targetMap].title) || targetMap} แล้ว`;
+    closeNpcModal();
+  }
+
+  function craftStarterGearFromNpc(itemId, goldCost, matsObj) {
+    const c = Game.c;
+    if (!c || Game.trading) return;
+    const item = c.itemDefs[itemId];
+    if (!item) return;
+    if ((Number(c.gold) || 0) < goldCost) {
+      if ($('message')) $('message').textContent = `Gold ไม่พอ (ต้องการ ${goldCost} G)`;
+      return;
+    }
+    for (const [mId, need] of Object.entries(matsObj || {})) {
+      if ((Number(c.items[mId]) || 0) < need) {
+        const mName = (c.itemDefs[mId] && c.itemDefs[mId].name) || mId;
+        if ($('message')) $('message').textContent = `วัตถุดิบ ${mName} ไม่พอ (${c.items[mId] || 0}/${need})`;
+        return;
+      }
+    }
+    c.gold = (Number(c.gold) || 0) - goldCost;
+    Object.entries(matsObj || {}).forEach(([mId, need]) => {
+      const rem = (Number(c.items[mId]) || 0) - need;
+      if (rem <= 0) delete c.items[mId];
+      else c.items[mId] = rem;
+    });
+    c.items[itemId] = (Number(c.items[itemId]) || 0) + 1;
+    Game.dirty = true;
+    sfx('anvil_ok');
+    if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+    if ($('message')) $('message').textContent = `⚒️ คราฟ ${item.name} สำเร็จ!`;
+    updateUI();
+    openNpcInteraction('armorer');
+  }
+
+  function openNpcInteraction(npcId) {
+    if (npcId === 'blacksmith') {
+      if (typeof openBlacksmithPanel === 'function') openBlacksmithPanel();
+      return;
+    }
+    const modal = $('npcModal');
+    const titleEl = $('npcModalTitle');
+    const descEl = $('npcModalDesc');
+    const bodyEl = $('npcModalBody');
+    const c = Game.c;
+    if (!modal || !titleEl || !descEl || !bodyEl || !c) return;
+
+    bodyEl.replaceChildren();
+
+    if (npcId === 'quest_master') {
+      titleEl.textContent = '📜 ผู้คุมเควส ลูน่า — ภารกิจหลัก & ภารกิจประจำวัน';
+      descEl.textContent = 'รับรางวัลเมื่อล่ามอนสเตอร์ครบตามเควสหลัก หรือกดรับโบนัสภารกิจประจำวันได้ทันที';
+
+      const qBox = document.createElement('div');
+      qBox.className = 'npc-action-box';
+      const qIdx = Math.max(0, Math.min((c.quests || []).length - 1, Number(c.quest && c.quest.index) || 0));
+      const qDef = c.quests && c.quests[qIdx];
+      if (qDef) {
+        const curP = Number((c.quest && c.quest.progress) || 0);
+        const qDone = curP >= qDef.goal;
+        const qRow = document.createElement('div');
+        qRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;';
+        qRow.innerHTML = `<div><strong>เควสหลัก: ล่า ${qDef.target}</strong> (${curP}/${qDef.goal})<br><small style="color:#475569;">รางวัล: +${qDef.gold} G · ยาฟื้นพลัง ×${qDef.potion}</small></div>`;
+        const btn = itemButton(qDone ? '🎁 รับรางวัลเควส' : 'กำลังทำเควส', () => {
+          claimReward();
+          setTimeout(() => openNpcInteraction('quest_master'), 250);
+        }, qDone ? '' : 'secondary');
+        btn.disabled = !qDone;
+        qRow.append(btn);
+        qBox.append(qRow);
+      }
+
+      if (typeof DAILY_QUEST_DEFS !== 'undefined' && DAILY_QUEST_DEFS[0]) {
+        const dq = DAILY_QUEST_DEFS[0];
+        const dKey = typeof todayDateKey_ === 'function' ? todayDateKey_() : '';
+        const st = (c.progStats && c.progStats.dailyDate === dKey) ? c.progStats : { dailyKills: 0 };
+        const curK = Math.min(dq.goal, Number(st.dailyKills) || 0);
+        const canD = !c.dailyClaimed && (Number(st.dailyKills) || 0) >= dq.goal;
+        const dRow = document.createElement('div');
+        dRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #e2e8f0;padding-top:8px;';
+        dRow.innerHTML = `<div><strong>${dq.name}</strong> (${curK}/${dq.goal})<br><small style="color:#475569;">รางวัล: +${dq.gold} G · ยา SP ×${dq.sppotion}</small></div>`;
+        const dBtn = itemButton(c.dailyClaimed ? 'รับแล้ววันนี้' : '🎁 รับรางวัลรายวัน', () => {
+          claimDailyQuestReward();
+          openNpcInteraction('quest_master');
+        }, canD ? '' : 'secondary');
+        dBtn.disabled = !canD;
+        dRow.append(dBtn);
+        qBox.append(dRow);
+      }
+
+      bodyEl.append(qBox);
+      modal.hidden = false;
+      return;
+    }
+
+    if (npcId === 'warp_keeper') {
+      titleEl.textContent = '🌀 ผู้ดูแลวาร์ป โซล — เดินทางข้ามแผนที่';
+      descEl.textContent = `แผนที่ปัจจุบัน: ${(MAP_META[Game.map] && MAP_META[Game.map].title) || Game.map} · เลือกแผนที่ปลายทางที่ต้องการวาร์ป`;
+
+      const grid = document.createElement('div');
+      grid.className = 'npc-warp-grid';
+      MAPS.forEach(mKey => {
+        const meta = MAP_META[mKey] || { title: mKey };
+        const isHere = Game.map === mKey;
+        const btn = itemButton(
+          isHere ? `📍 อยู่ที่นี่ (${meta.title.split(' ')[0]})` : `🌀 ไป ${meta.title}`,
+          () => warpToMapFromNpc(mKey),
+          isHere ? 'secondary' : 'primary-blue'
+        );
+        btn.disabled = isHere;
+        btn.style.padding = '9px 10px';
+        grid.append(btn);
+      });
+      bodyEl.append(grid);
+      modal.hidden = false;
+      return;
+    }
+
+    if (npcId === 'armorer') {
+      titleEl.textContent = '⚒️ ช่างคราฟ เอลวิน — คราฟอาวุธและชุดเกราะ';
+      descEl.textContent = `Gold ของคุณ: ${(Number(c.gold) || 0).toLocaleString()} G · เลือกคราฟอุปกรณ์เริ่มต้นหรือเปิดหน้าคราฟอาวุธ Class 2 ในแท็บตีบวก`;
+
+      const box = document.createElement('div');
+      box.className = 'npc-action-box';
+
+      const starterCrafts = [
+        { id: 'isword', gold: 220, mats: { jelly: 5, stone: 2 }, label: '🗡️ คราฟ ดาบเหล็ก (ATK +12, Lv.5+)' },
+        { id: 'iarmor', gold: 300, mats: { spore: 5, stone: 3 }, label: '🛡️ คราฟ เกราะเหล็ก (DEF +8, Lv.8+)' }
+      ];
+
+      starterCrafts.forEach(sc => {
+        const haveGold = (Number(c.gold) || 0) >= sc.gold;
+        const haveMats = Object.entries(sc.mats).every(([m, n]) => (Number(c.items[m]) || 0) >= n);
+        const matDesc = Object.entries(sc.mats).map(([m, n]) => `${(c.itemDefs[m] && c.itemDefs[m].name) || m} ${c.items[m] || 0}/${n}`).join(' · ');
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;';
+        row.innerHTML = `<div><strong>${sc.label}</strong><br><small style="color:#475569;">ใช้ ${sc.gold} G · ${matDesc}</small></div>`;
+        const b = itemButton('คราฟ', () => craftStarterGearFromNpc(sc.id, sc.gold, sc.mats), (haveGold && haveMats) ? '' : 'secondary');
+        b.disabled = !(haveGold && haveMats);
+        row.append(b);
+        box.append(row);
+      });
+
+      const openForgeBtn = itemButton('🔨 ดูสูตรคราฟอาวุธ Class 2 (Lv.55+) ในแท็บตีบวก', () => {
+        closeNpcModal();
+        openBlacksmithPanel();
+      }, 'primary-blue');
+      openForgeBtn.style.marginTop = '4px';
+      box.append(openForgeBtn);
+
+      bodyEl.append(box);
+      modal.hidden = false;
+    }
+  }
+
   function openBlacksmithPanel(preferItemId) {
     if (preferItemId) selectedForgeItemId = preferItemId;
     if (typeof switchSideTab === 'function') switchSideTab('forge');
@@ -3318,7 +3647,7 @@ const bonus = (c, slot, key) => {
 
   // --- ระบบ NPC ช่างตีเหล็ก ดาริน และการตีบวกอุปกรณ์ (+1 ถึง +10) ---
   function isNearBlacksmith() {
-    return Game.map === 'town' && Game.player && Game.player.x <= SAFE_X + 35;
+    return Game.map === 'capital' && Game.player && Game.player.x <= SAFE_X + 45;
   }
 
   function syncForgeLocationBanner() {
@@ -3397,20 +3726,20 @@ const bonus = (c, slot, key) => {
     const npcInfo = document.createElement('div');
     npcInfo.className = 'npc-info';
     const npcTitle = document.createElement('h3');
-    npcTitle.textContent = '🔨 ช่างตีเหล็ก ดาริน (โรงตีเหล็กเมืองเริ่มต้น)';
+    npcTitle.textContent = '🔨 ช่างตีเหล็ก ดาริน (นครหลวง Royal Capital)';
     const npcQuote = document.createElement('p');
     npcQuote.textContent = near
-      ? '“เอาอาวุธหรือชุดเกราะวางบนทั่งได้เลย! ตีบวกที่นี่ปลอดภัย 100% ของไม่มีวันแตก!”'
-      : '“ข้าตั้งทั่งตีเหล็กอยู่ในเขตปลอดภัยฝั่งซ้ายของเมือง แวะมาหาข้าก่อนตีบวกนะ!”';
+      ? '“เอาอาวุธหรือชุดเกราะวางบนทั่งที่นครหลวงได้เลย! ตีบวกที่นี่ปลอดภัย 100% ของไม่มีวันแตก!”'
+      : '“ข้าตั้งทั่งตีเหล็กอยู่ที่ นครหลวง (Royal Capital) แวะมาหาข้าที่นั่นก่อนตีบวกนะ!”';
 
     const locRow = document.createElement('div');
     locRow.className = 'npc-loc-row';
     const locBadge = document.createElement('span');
     locBadge.className = 'loc-pill ' + (near ? 'ok' : 'warn');
-    locBadge.textContent = near ? '📍 อยู่ใกล้ช่างตีเหล็ก พร้อมตีบวก' : '⚠️ ต้องไปหาช่างตีเหล็กที่เมืองก่อน';
+    locBadge.textContent = near ? '📍 อยู่ใกล้ช่างตีเหล็กที่นครหลวง พร้อมตีบวก' : '⚠️ ต้องไปที่ นครหลวง (Royal Capital) ก่อน';
     locRow.append(locBadge);
     if (!near) {
-      locRow.append(itemButton('🏰 เดินไปหาช่างตีเหล็กทันที', () => goToBlacksmith(), 'primary-blue'));
+      locRow.append(itemButton('🏛️ ไปนครหลวงหาช่างตีเหล็กทันที', () => goToBlacksmith(), 'primary-blue'));
     }
     npcInfo.append(npcTitle, npcQuote, locRow);
     npcCard.append(npcAvatar, npcInfo);
@@ -3733,7 +4062,7 @@ const bonus = (c, slot, key) => {
   Game.craftClass2Item = function (itemId) {
     const c = Game.c;
     if (!c || Game.trading) return;
-    if (!(Game.map === 'town' && Game.player && Game.player.x <= SAFE_X + 35)) {
+    if (!(Game.map === 'capital' && Game.player && Game.player.x <= SAFE_X + 45)) {
       if ($('message')) $('message').textContent = 'ต้องอยู่ใกล้ ช่างตีเหล็ก ดาริน ในเขตปลอดภัยของเมืองก่อน';
       return;
     }

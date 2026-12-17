@@ -268,7 +268,7 @@ function findCharacter_(userId) {
   c.statPoint = Number(c.statPoint) || 0;
   c.gold = Number(c.gold) || 0;
   c.job = ALL_JOBS.indexOf(c.job) >= 0 ? String(c.job) : 'Novice';
-  c.map = ['town', 'forest', 'sky', 'sea_shallows', 'sea_abyss', 'desert_dunes', 'desert_ruins', 'isle_sanctuary', 'isle_citadel'].indexOf(c.map) >= 0 ? String(c.map) : 'town';
+  c.map = ['town', 'farm', 'forest', 'shrine', 'desert', 'harbor', 'snow', 'sky', 'capital'].indexOf(c.map) >= 0 ? String(c.map) : 'town';
   const prog = parseProgressionCell_(c.progressionJson, c.level);
   Object.assign(c, readInventory_(userId), { itemDefs: ITEMS, craftRecipes: CRAFT_RECIPES, upgradeRules: UPGRADE_RULES, setDefs: SETS, quests: QUESTS, quest: readQuest_(userId), progression: prog, skillTree: prog.skillTree, passives: prog.passives, titleId: prog.titleId, traitId: prog.traitId, statPresets: prog.statPresets, progStats: prog.progStats, dailyClaimed: prog.dailyClaimed, claimedAchievements: prog.claimedAchievements });
   delete c.userId;
@@ -363,7 +363,7 @@ function saveCharacter(token, input) {
       quest.progress = Math.min(progress, QUESTS[quest.index].goal);
     }
 
-    if (input && ['town', 'forest', 'sky', 'sea_shallows', 'sea_abyss', 'desert_dunes', 'desert_ruins', 'isle_sanctuary', 'isle_citadel'].indexOf(input.map) >= 0) next.map = input.map;
+    if (input && ['town', 'farm', 'forest', 'shrine', 'desert', 'harbor', 'snow', 'sky', 'capital'].indexOf(input.map) >= 0) next.map = input.map;
     next.lastSave = new Date();
     getSheet_('Characters').getRange(index + 2, 1, 1, SHEETS.Characters.length)
       .setValues([SHEETS.Characters.map(function (h) { return next[h]; })]);
