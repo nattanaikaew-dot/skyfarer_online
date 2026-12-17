@@ -43,10 +43,10 @@ function createCharacter(token, name, importSnapshot) {
   name = validateCharacterName_(name);
   return withLock_(function () {
     const characters = readRows_('Characters');
-    if (characters.some(function (c) { return c.userId === userId; })) {
+    if (characters.some(function (c) { return String(c.userId || c.user_id || '') === String(userId); })) {
       throw new Error('บัญชีนี้มีตัวละครแล้ว');
     }
-    if (characters.some(function (c) { return String(c.name).toLowerCase() === name.toLowerCase(); })) {
+    if (characters.some(function (c) { return String(c.name || c.char_name || '').toLowerCase() === name.toLowerCase(); })) {
       throw new Error('ชื่อตัวละครนี้ถูกใช้แล้ว');
     }
 
@@ -98,13 +98,44 @@ function createCharacter(token, name, importSnapshot) {
     }
 
     const initProg = sanitizeProgression_(importSnapshot && importSnapshot.progression, baseData.level);
-    const data = Object.assign({ userId: userId, name: name, lastSave: new Date() }, baseData);
-    getSheet_('Characters').appendRow(SHEETS.Characters.map(function (h) { return data[h]; }));
+    const charSheet = getSheet_('Characters');
+    const progCol = ensureProgressionColumn_(charSheet);
+    const newRowNum = charSheet.getLastRow() + 1;
+    const data = Object.assign({
+      userId: userId,
+      user_id: userId,
+      name: name,
+      char_name: name,
+      lastSave: new Date()
+    }, baseData);
+    const lastColC = Math.max(SHEETS.Characters.length, charSheet.getLastColumn());
+    const actualHeadersC = charSheet.getRange(1, 1, 1, lastColC).getValues()[0];
+    charSheet.getRange(newRowNum, 1, 1, actualHeadersC.length).setValues([
+      actualHeadersC.map(function (h) {
+        if (!h) return '';
+        if (h === 'userId' || h === 'user_id') return userId;
+        if (h === 'name' || h === 'char_name') return name;
+        return data.hasOwnProperty(h) ? data[h] : '';
+      })
+    ]);
     writeInventory_(userId, initInv);
-    writeQuest_(userId, initQuest);
-    writeProgression_(userId, initProg, baseData.level);
+    if (typeof writeQuest_ === 'function') writeQuest_(userId, initQuest);
+    charSheet.getRange(newRowNum, progCol).setValue(JSON.stringify(initProg));
     CacheService.getScriptCache().remove('ranking');
-    return findCharacter_(userId);
+    const created = findCharacter_(userId);
+    if (created) {
+      created.items = initInv.items || {};
+      created.equip = initInv.equip || {};
+      created.upgrades = initInv.upgrades || {};
+      created.quest = initQuest;
+      created.progression = initProg;
+      created.skillTree = initProg.skillTree;
+      created.passives = initProg.passives;
+      created.titleId = initProg.titleId;
+      created.traitId = initProg.traitId;
+      created.statPresets = initProg.statPresets;
+    }
+    return created;
   });
 }
 
@@ -115,7 +146,10 @@ function defaultProgression_() {
     passives: ['ps_vitality'],
     titleId: 'novice_t',
     traitId: 'balanced',
-    statPresets: {}
+    statPresets: {},
+    progStats: { kills: 0, dailyKills: 0, dailyDate: '' },
+    dailyClaimed: false,
+    claimedAchievements: []
   };
 }
 
@@ -165,12 +199,26 @@ function sanitizeProgression_(raw, level) {
     });
   }
 
+  const psRaw = (raw.progStats && typeof raw.progStats === 'object') ? raw.progStats : {};
+  const cleanStats = {
+    kills: Math.max(0, Math.min(10000000, Math.floor(Number(psRaw.kills) || 0))),
+    dailyKills: Math.max(0, Math.min(100000, Math.floor(Number(psRaw.dailyKills) || 0))),
+    dailyDate: typeof psRaw.dailyDate === 'string' ? psRaw.dailyDate.slice(0, 16) : ''
+  };
+
+  const cleanAch = Array.isArray(raw.claimedAchievements)
+    ? raw.claimedAchievements.filter(function (aid) { return typeof aid === 'string' && /^[a-zA-Z0-9_]{1,32}$/.test(aid); }).slice(0, 30)
+    : [];
+
   return {
     skillTree: cleanTree,
     passives: cleanPassives,
     titleId: titleId,
     traitId: traitId,
-    statPresets: cleanPresets
+    statPresets: cleanPresets,
+    progStats: cleanStats,
+    dailyClaimed: Boolean(raw.dailyClaimed),
+    claimedAchievements: cleanAch
   };
 }
 
@@ -195,18 +243,21 @@ function ensureProgressionColumn_(sheet) {
   return colIdx + 1;
 }
 
-function writeProgression_(userId, progObj, level) {
-  const rows = readRows_('Characters');
-  const index = rows.findIndex(function (r) { return r.userId === userId; });
+function writeProgression_(userId, progObj, level, knownRowIndex, knownCol) {
+  const index = (typeof knownRowIndex === 'number' && knownRowIndex >= 0)
+    ? knownRowIndex
+    : readRows_('Characters').findIndex(function (r) { return String(r.userId || r.user_id || '') === String(userId); });
   if (index < 0) return;
   const sheet = getSheet_('Characters');
-  const col = ensureProgressionColumn_(sheet);
+  const col = (typeof knownCol === 'number' && knownCol > 0)
+    ? knownCol
+    : ensureProgressionColumn_(sheet);
   const clean = sanitizeProgression_(progObj, level);
   sheet.getRange(index + 2, col).setValue(JSON.stringify(clean));
 }
 
 function findCharacter_(userId) {
-  const c = readRows_('Characters').find(function (row) { return row.userId === userId; });
+  const c = readRows_('Characters').find(function (row) { return String(row.userId || row.user_id || '') === String(userId); });
   if (!c) return null;
   c.level = Number(c.level) || 1;
   c.exp = Number(c.exp) || 0;
@@ -217,9 +268,9 @@ function findCharacter_(userId) {
   c.statPoint = Number(c.statPoint) || 0;
   c.gold = Number(c.gold) || 0;
   c.job = ALL_JOBS.indexOf(c.job) >= 0 ? String(c.job) : 'Novice';
-  c.map = ['town', 'forest', 'sky'].indexOf(c.map) >= 0 ? String(c.map) : 'town';
+  c.map = ['town', 'forest', 'sky', 'sea_shallows', 'sea_abyss', 'desert_dunes', 'desert_ruins', 'isle_sanctuary', 'isle_citadel'].indexOf(c.map) >= 0 ? String(c.map) : 'town';
   const prog = parseProgressionCell_(c.progressionJson, c.level);
-  Object.assign(c, readInventory_(userId), { itemDefs: ITEMS, craftRecipes: CRAFT_RECIPES, upgradeRules: UPGRADE_RULES, setDefs: SETS, quests: QUESTS, quest: readQuest_(userId), progression: prog, skillTree: prog.skillTree, passives: prog.passives, titleId: prog.titleId, traitId: prog.traitId, statPresets: prog.statPresets });
+  Object.assign(c, readInventory_(userId), { itemDefs: ITEMS, craftRecipes: CRAFT_RECIPES, upgradeRules: UPGRADE_RULES, setDefs: SETS, quests: QUESTS, quest: readQuest_(userId), progression: prog, skillTree: prog.skillTree, passives: prog.passives, titleId: prog.titleId, traitId: prog.traitId, statPresets: prog.statPresets, progStats: prog.progStats, dailyClaimed: prog.dailyClaimed, claimedAchievements: prog.claimedAchievements });
   delete c.userId;
   delete c.lastSave;
   delete c.progressionJson;
@@ -234,7 +285,7 @@ function changeJob(token, job) {
   const userId = requireUser_(token);
   return withLock_(function () {
     const rows = readRows_('Characters');
-    const index = rows.findIndex(function (c) { return c.userId === userId; });
+    const index = rows.findIndex(function (c) { return String(c.userId || c.user_id || '') === String(userId); });
     if (index < 0) throw new Error('ไม่พบตัวละคร');
     const currentJob = String(rows[index].job || 'Novice');
     const currentLv = Number(rows[index].level) || 1;
@@ -255,7 +306,7 @@ function saveCharacter(token, input) {
   const userId = requireUser_(token);
   return withLock_(function () {
     const rows = readRows_('Characters');
-    const index = rows.findIndex(function (c) { return c.userId === userId; });
+    const index = rows.findIndex(function (c) { return String(c.userId || c.user_id || '') === String(userId); });
     if (index < 0) throw new Error('ไม่พบตัวละคร');
     const old = rows[index];
     old.level = Number(old.level) || 1;
@@ -312,7 +363,7 @@ function saveCharacter(token, input) {
       quest.progress = Math.min(progress, QUESTS[quest.index].goal);
     }
 
-    if (input && ['town', 'forest', 'sky'].indexOf(input.map) >= 0) next.map = input.map;
+    if (input && ['town', 'forest', 'sky', 'sea_shallows', 'sea_abyss', 'desert_dunes', 'desert_ruins', 'isle_sanctuary', 'isle_citadel'].indexOf(input.map) >= 0) next.map = input.map;
     next.lastSave = new Date();
     getSheet_('Characters').getRange(index + 2, 1, 1, SHEETS.Characters.length)
       .setValues([SHEETS.Characters.map(function (h) { return next[h]; })]);
@@ -345,7 +396,7 @@ function resetStats(token) {
   const userId = requireUser_(token);
   return withLock_(function () {
     const rows = readRows_('Characters');
-    const index = rows.findIndex(function (c) { return c.userId === userId; });
+    const index = rows.findIndex(function (c) { return String(c.userId || c.user_id || '') === String(userId); });
     if (index < 0) throw new Error('ไม่พบตัวละคร');
     const cur = rows[index];
     const level = Math.max(1, Number(cur.level) || 1);

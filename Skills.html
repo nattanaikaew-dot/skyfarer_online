@@ -56,6 +56,26 @@
     Mystic:       'Astral Warlock'
   };
 
+const CLASS3_ULTIMATES = {
+    'Aegis Knight':    ['Guardian',     { name: 'Aegis Bastion',  type: 'buff', buffs: { def: 45, atk: 1.2 }, time: 14, mp: 45, cd: 28 }],
+    'Blade Sovereign': ['Duelist',      { name: 'Tempest Slash',  type: 'area', center: 'self',   radius: 115, mult: 3.4, mp: 45, cd: 10 }],
+    'Wind Ranger':     ['Hunter',       { name: 'Gale Piercer',   type: 'hit',  mult: 5.0, mp: 40, cd: 9 }],
+    'Phantom Rogue':   ['Trickster',    { name: 'Void Mirage',    type: 'buff', buffs: { haste: 0.45, speed: 1.6 }, time: 14, mp: 40, cd: 28 }],
+    'High Archon':     ['Bishop',       { name: 'Celestial Hymn', type: 'buff', buffs: { atk: 1.4, def: 30 }, time: 30, mp: 50, cd: 40 }],
+    'Thunder Saint':   ['Monk',         { name: 'Heavenly Bolt',  type: 'hit',  mult: 5.2, mp: 45, cd: 9 }],
+    'Arch Mage':       ['Elementalist', { name: 'Cataclysm Orb',  type: 'area', center: 'target', radius: 130, mult: 3.8, mp: 55, cd: 12 }],
+    'Astral Warlock':  ['Mystic',       { name: 'Astral Rift',    type: 'area', center: 'self',   radius: 145, mult: 3.0, mp: 48, cd: 10 }]
+  };
+
+  Object.entries(CLASS3_ULTIMATES).forEach(([c3Name, [c2Base, ultSkill]]) => {
+    const parentJob = JOBS[c2Base] || { main: 'str', reach: 45, skills: NOVICE_SKILLS };
+    JOBS[c3Name] = {
+      ...parentJob,
+      base: parentJob.base || c2Base,
+      skills: [...parentJob.skills, ultSkill]
+    };
+  });
+
   function nextJobs(job) {
     if (job === 'Novice') return { level: 15, list: ['Fighter', 'Scout', 'Acolyte', 'Mage'] };
     const list = Object.keys(ADVANCED).filter(name => ADVANCED[name][0] === job);
@@ -64,6 +84,61 @@
     return null;
   }
   const jobOf = c => JOBS[c.job] || { main: 'str', reach: 40, skills: [] };
+  const SKILL_ICONS = {
+    'Quick Slash': '⚔️',
+    'First Aid': '🩹',
+    'Focus Stance': '🎯',
+    'Power Strike': '💥',
+    'Whirlwind': '🌪️',
+    'War Cry': '📣',
+    'Iron Cleave': '🗡️',
+    'Twin Shot': '🏹',
+    'Arrow Rain': '🌧️',
+    'Swift Step': '💨',
+    'Volley Burst': '🎯',
+    'Heal': '💚',
+    'Holy Fist': '✊',
+    'Blessing': '✨',
+    'Smite Light': '🔆',
+    'Fire Bolt': '🔥',
+    'Frost Nova': '❄️',
+    'Mana Shield': '🛡️',
+    'Arcane Surge': '🔮',
+    'Shield Wall': '🧱',
+    'Blade Dance': '⚔️',
+    'Piercing Arrow': '💘',
+    'Shadow Step': '🌑',
+    'Sanctuary': '⛪',
+    'Thunder Palm': '⚡',
+    'Meteor': '☄️',
+    'Curse Field': '🟣',
+    'Aegis Bastion': '🔰',
+    'Tempest Slash': '🌊',
+    'Gale Piercer': '🌪️',
+    'Void Mirage': '🌀',
+    'Celestial Hymn': '🎶',
+    'Heavenly Bolt': '🌩️',
+    'Cataclysm Orb': '☄️',
+    'Astral Rift': '🌌',
+  };
+  function skillAssetUrl(skill) {
+    if (!skill || !skill.name) return '';
+    const base = typeof cleanAssetBase === 'function' ? cleanAssetBase() : '';
+    if (!base) return '';
+    const slug = String(skill.name).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    return `${base}/skill_${slug}.png`;
+  }
+
+  function skillIcon(skill) {
+    if (!skill) return '✨';
+    if (skill.icon) return skill.icon;
+    if (SKILL_ICONS[skill.name]) return SKILL_ICONS[skill.name];
+    if (skill.type === 'heal') return '💚';
+    if (skill.type === 'buff') return '✨';
+    if (skill.type === 'area') return '💥';
+    return '⚔️';
+  }
+
   const maxMp = c => 30 + c.int * 5 + c.level * 3;
   function activeBuffList(key, now = performance.now()) {
     const raw = Game && Game.buffs && Game.buffs[key];
@@ -169,8 +244,34 @@
       const b = $('skills') && $('skills').children[i];
       if (!b) return;
       const wait = Math.ceil(((Game.cooldowns[i] || 0) - now) / 1000);
-      const text = `${i + 1}. ${s.name} ${wait > 0 ? '(' + wait + ')' : s.mp + 'MP'}`;
-      if (b.textContent !== text) b.textContent = text;
+      const ic = skillIcon(s);
+      const label = `${i + 1}. ${s.name} ${wait > 0 ? '(' + wait + ')' : s.mp + 'MP'}`;
+      const imgUrl = skillAssetUrl(s);
+      if (imgUrl) {
+        b.style.display = 'inline-flex';
+        b.style.alignItems = 'center';
+        b.style.gap = '6px';
+        let img = b.querySelector('img.skill-btn-img');
+        if (!img) {
+          img = document.createElement('img');
+          img.className = 'skill-btn-img';
+          img.alt = s.name;
+          img.width = 20;
+          img.height = 20;
+          img.style.cssText = 'width:20px;height:20px;border-radius:5px;object-fit:cover;flex-shrink:0;';
+          img.onerror = () => { img.remove(); };
+          b.textContent = '';
+          const sp = document.createElement('span');
+          sp.className = 'skill-btn-label';
+          b.append(img, sp);
+        }
+        if (img.getAttribute('src') !== imgUrl) img.setAttribute('src', imgUrl);
+        const spEl = b.querySelector('span.skill-btn-label');
+        if (spEl && spEl.textContent !== label) spEl.textContent = label;
+      } else {
+        const text = `${ic} ${label}`;
+        if (b.textContent !== text) b.textContent = text;
+      }
       b.disabled = wait > 0;
     });
   }
@@ -227,8 +328,8 @@
 
   document.addEventListener('keydown', e => {
     if (!Game.running || e.repeat || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-    const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
-    const numIdx = ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'].indexOf(e.code);
+    const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
+    const numIdx = ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4', 'Numpad5'].indexOf(e.code);
     const slot = idx >= 0 ? idx : numIdx;
     if (slot >= 0) useSkill(slot);
   });

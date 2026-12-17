@@ -1,5 +1,4 @@
 const SESSION_SECONDS = 21600; // 6 ชั่วโมง (สูงสุดของ CacheService)
-const HASH_ROUNDS = 1000;
 const MAX_LOGIN_FAILS = 5;
 
 function register(username, password) {
@@ -8,8 +7,29 @@ function register(username, password) {
   return withLock_(function () {
     if (findUser_(username)) throw new Error('ชื่อผู้ใช้นี้ถูกใช้แล้ว');
     const userId = Utilities.getUuid();
-    const salt = 's$' + Utilities.getUuid();
-    getSheet_('Users').appendRow([userId, username, hashPassword_(password, salt), salt, new Date()]);
+    const sheet = getSheet_('Users');
+    const lastCol = Math.max(1, sheet.getLastColumn());
+    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    const now = new Date();
+    const record = {
+      userId: userId,
+      user_id: userId,
+      username: username,
+      password: password,
+      passwordHash: password,
+      password_hash: password,
+      salt: '',
+      createdAt: now,
+      created_at: now
+    };
+    const hasHeaders = headers.some(function (h) { return Boolean(h); });
+    if (hasHeaders) {
+      sheet.appendRow(headers.map(function (h) {
+        return (h && record.hasOwnProperty(h)) ? record[h] : '';
+      }));
+    } else {
+      sheet.appendRow([userId, username, password, password, '', now]);
+    }
     return { token: createSession_(userId), username: username, character: null };
   });
 }
@@ -23,7 +43,8 @@ function login(username, password) {
   if (fails >= MAX_LOGIN_FAILS) throw new Error('ลองผิดหลายครั้งเกินไป กรุณารอ 10 นาที');
 
   const user = findUser_(username);
-  if (!user || hashPassword_(password, user.salt) !== user.passwordHash) {
+  const storedPass = user ? String(user.password || user.passwordHash || user.password_hash || '') : '';
+  if (!user || storedPass !== password) {
     cache.put(failKey, String(fails + 1), 600);
     throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
   }
@@ -37,10 +58,12 @@ function resumeSession(token) {
   const userId = cache.get('session_' + token);
   if (!userId) return null;
   cache.put('session_' + token, userId, SESSION_SECONDS);
-  const userRow = readRows_('Users').find(function (u) { return u.userId === userId; });
+  const userRow = readRows_('Users').find(function (u) {
+    return String(u.userId || u.user_id || '').trim() === String(userId).trim();
+  });
   return {
     token: token,
-    username: userRow ? String(userRow.username) : '',
+    username: userRow ? String(userRow.username || '') : '',
     character: findCharacter_(userId)
   };
 }
@@ -64,18 +87,14 @@ function checkPassword_(password) {
   }
 }
 
-function hashPassword_(password, salt) {
-  let value = password;
-  for (let i = 0; i < HASH_ROUNDS; i++) {
-    value = Utilities.base64Encode(Utilities.computeHmacSha256Signature(value, salt, Utilities.Charset.UTF_8));
-  }
-  return 'h$' + value;
-}
-
 function findUser_(username) {
-  return readRows_('Users').find(function (u) {
-    return String(u.username).toLowerCase() === username;
+  const found = readRows_('Users').find(function (u) {
+    return String(u.username || '').trim().toLowerCase() === username;
   });
+  if (!found) return null;
+  found.userId = found.userId || found.user_id;
+  found.password = found.password || found.passwordHash || found.password_hash || '';
+  return found;
 }
 
 function createSession_(userId) {

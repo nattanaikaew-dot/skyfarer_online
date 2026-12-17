@@ -52,7 +52,7 @@
     item_iarmor:       'item_iarmor.png',
     item_jelly:        'item_jelly.png',
     item_spore:        'item_spore.png',
-    item_stone:        'item_stone.png'
+    item_stone:        'item_stone.png',
     anim_extra_fx: 'anim_extra_fx.png',
     anim_hero_sheet: 'anim_hero_sheet.png',
     boss_forest_guardian: 'boss_forest_guardian.png',
@@ -87,6 +87,21 @@
     node_herb: 'node_herb.png',
     node_ore: 'node_ore.png',
     node_tree: 'node_tree.png',
+    // Boss Set (6) & Class 3 Sprites (8)
+    hero_aegis_knight: 'hero_aegis_knight.png',
+    hero_arch_mage: 'hero_arch_mage.png',
+    hero_astral_warlock: 'hero_astral_warlock.png',
+    hero_blade_sovereign: 'hero_blade_sovereign.png',
+    hero_high_archon: 'hero_high_archon.png',
+    hero_phantom_rogue: 'hero_phantom_rogue.png',
+    hero_thunder_saint: 'hero_thunder_saint.png',
+    hero_wind_ranger: 'hero_wind_ranger.png',
+    item_ew_blade: 'item_ew_blade.png',
+    item_ew_plate: 'item_ew_plate.png',
+    item_rk_blade: 'item_rk_blade.png',
+    item_rk_plate: 'item_rk_plate.png',
+    item_tw_blade: 'item_tw_blade.png',
+    item_tw_plate: 'item_tw_plate.png',
   };
 
   const MAPS = ['town', 'forest', 'sky'];
@@ -290,6 +305,14 @@
   SKILL_TREES.Monk = SKILL_TREES.Acolyte;
   SKILL_TREES.Elementalist = SKILL_TREES.Mage;
   SKILL_TREES.Mystic = SKILL_TREES.Mage;
+  SKILL_TREES['Aegis Knight'] = SKILL_TREES.Fighter;
+  SKILL_TREES['Blade Sovereign'] = SKILL_TREES.Fighter;
+  SKILL_TREES['Wind Ranger'] = SKILL_TREES.Scout;
+  SKILL_TREES['Phantom Rogue'] = SKILL_TREES.Scout;
+  SKILL_TREES['High Archon'] = SKILL_TREES.Acolyte;
+  SKILL_TREES['Thunder Saint'] = SKILL_TREES.Acolyte;
+  SKILL_TREES['Arch Mage'] = SKILL_TREES.Mage;
+  SKILL_TREES['Astral Warlock'] = SKILL_TREES.Mage;
 
   const PASSIVE_SKILLS = [
     { id: 'ps_vitality', name: 'พละกำลังนักผจญภัย', reqLv: 1,  effect: { hpBonus: 90, defFlat: 4 },         desc: 'Max HP +90 · DEF +4' },
@@ -388,6 +411,24 @@
     return out;
   }
 
+const ACHIEVEMENT_DEFS = [
+    { id: 'ach_hunter_10', name: 'นักล่าฝึกหัด',    reqKills: 10,  titleId: 'novice_t',   rewardGold: 150,  desc: 'ปราบมอนสเตอร์ครบ 10 ตัว' },
+    { id: 'ach_hunter_50', name: 'ผู้พิชิตแดนไกล',  reqKills: 50,  titleId: 'guardian_t', rewardGold: 600,  desc: 'ปราบมอนสเตอร์ครบ 50 ตัว' },
+    { id: 'ach_slayer_150',name: 'ตำนานแห่งท้องนภา',reqKills: 150, titleId: 'sky_lord_t', rewardGold: 1800, desc: 'ปราบมอนสเตอร์ครบ 150 ตัว' }
+  ];
+
+  const DAILY_QUEST_DEFS = [
+    { id: 'dq_slay_15', name: 'ภารกิจประจำวัน: ปราบมอนสเตอร์ 15 ตัว', goal: 15, gold: 250, sppotion: 2 }
+  ];
+
+  function todayDateKey_() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
   const expToNext = level => Math.floor(40 * Math.pow(level, 1.6));
   const maxHp = c => 50 + c.sta * 10 + c.level * 5 + (typeof getProgressionBonuses === 'function' ? getProgressionBonuses(c).hpBonus : 0);
   const attackPower = c => (5 + c[jobOf(c).main] * 1.5 + bonus(c, 'weapon', 'atk')) * (typeof getProgressionBonuses === 'function' ? getProgressionBonuses(c).atkMult : 1);
@@ -399,4 +440,8 @@
     if (!base || base.includes('YOUR_USERNAME')) return '';
     return base;
   }
+
+  window.ASSET_FILES = ASSET_FILES;
+  window.LOCAL_UPGRADE_RULES = LOCAL_UPGRADE_RULES;
+  window.LOCAL_ITEMS = LOCAL_ITEMS;
 </script>

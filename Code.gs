@@ -1,7 +1,7 @@
-const SPREADSHEET_ID = '1RXP_mPFgAYN4HvT23upCZfnQZ9x27jdtAZJKybX9Y54';
+const SPREADSHEET_ID = '1AHSmUJmTz2E8fuTKNRv12QAr2YoFCNIW1ZHKnxWxGc8';
 
 const SHEETS = {
-  Users: ['userId', 'username', 'passwordHash', 'salt', 'createdAt'],
+  Users: ['userId', 'username', 'password', 'passwordHash', 'salt', 'createdAt'],
   Characters: ['userId', 'name', 'job', 'level', 'exp', 'str', 'sta', 'dex', 'int',
                'statPoint', 'gold', 'map', 'lastSave', 'progressionJson'],
   Inventory: ['userId', 'itemsJson', 'equipJson', 'upgradesJson'],
@@ -46,13 +46,21 @@ function getSheet_(name) {
   return sheet;
 }
 
-/** อ่านทุกแถวเป็น object โดยใช้หัวตารางเป็นชื่อ key */
+/** อ่านทุกแถวเป็น object โดยใช้หัวตารางเป็นชื่อ key และแมปชื่อคอลัมน์เก่า/ใหม่ให้ตรงกัน */
 function readRows_(name) {
   const values = getSheet_(name).getDataRange().getValues();
   const headers = values.shift() || [];
   return values.map(function (row) {
     const obj = {};
     headers.forEach(function (h, i) { if (h) obj[h] = row[i]; });
+    if (!obj.userId && obj.user_id) obj.userId = obj.user_id;
+    if (!obj.user_id && obj.userId) obj.user_id = obj.userId;
+    if (!obj.name && obj.char_name) obj.name = obj.char_name;
+    if (!obj.char_name && obj.name) obj.char_name = obj.name;
+    if (!obj.password && obj.passwordHash) obj.password = obj.passwordHash;
+    if (!obj.password && obj.password_hash) obj.password = obj.password_hash;
+    if (!obj.passwordHash && obj.password) obj.passwordHash = obj.password;
+    if (!obj.password_hash && obj.password) obj.password_hash = obj.password;
     return obj;
   });
 }

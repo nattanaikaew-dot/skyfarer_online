@@ -67,6 +67,11 @@
     countQuestKill(mob.type.name);
     c.exp += mob.type.exp;
     c.gold += mob.type.gold;
+    c.progStats = c.progStats || { kills: 0, dailyKills: 0, dailyDate: todayDateKey_() }; // progStats
+    const dKey = typeof todayDateKey_ === 'function' ? todayDateKey_() : '';
+    if (c.progStats.dailyDate !== dKey) { c.progStats.dailyDate = dKey; c.progStats.dailyKills = 0; c.dailyClaimed = false; }
+    c.progStats.kills = (Number(c.progStats.kills) || 0) + 1;
+    c.progStats.dailyKills = (Number(c.progStats.dailyKills) || 0) + 1;
     Game.mobs[Game.mobs.indexOf(mob)] = spawn(mob.type);
     if (Game.target === mob) Game.target = Game.dest = null;
     Game.dirty = true;
@@ -131,7 +136,7 @@
     const spCount = c.items.sppotion || 0;
     if ($('quickSpPotionBtn')) {
       $('quickSpPotionBtn').textContent = `⚡ ยา SP (${spCount}) [E]`;
-      $('quickSpPotionBtn').disabled = spCount < 1;
+      $('quickSpPotionBtn').disabled = spCount < 1 || Game.mp >= maxMp(c);
     }
 
     const rows = [
@@ -172,7 +177,10 @@ function buildProgressionPayload(c) {
       passives: Array.isArray(c.passives) ? c.passives : ['ps_vitality'],
       titleId: c.titleId || 'novice_t',
       traitId: c.traitId || 'balanced',
-      statPresets: c.statPresets && typeof c.statPresets === 'object' ? c.statPresets : {}
+      statPresets: c.statPresets && typeof c.statPresets === 'object' ? c.statPresets : {},
+      progStats: c.progStats && typeof c.progStats === 'object' ? c.progStats : { kills: 0, dailyKills: 0, dailyDate: '' },
+      dailyClaimed: Boolean(c.dailyClaimed),
+      claimedAchievements: Array.isArray(c.claimedAchievements) ? c.claimedAchievements : []
     };
   }
 

@@ -38,7 +38,7 @@
     }
     if (!candidates.length) return null;
 
-    const record = { state: 'loading', img: new Image(), idx: 0 };
+    const imgEl = new Image(); imgEl.crossOrigin = 'anonymous'; const record = { state: 'loading', img: imgEl, idx: 0 };
     AssetCache[key] = record;
 
     const tryLoad = () => {
@@ -180,8 +180,8 @@
     const swingRatio = now - Game.hitAt < 180 ? (now - Game.hitAt) / 180 : 0;
     const swing = swingRatio * 1.6;
 
-    const exactKey = 'hero_' + String(Game.c.job).toLowerCase();
-    const baseKey = 'hero_' + String(baseJob).toLowerCase();
+    const exactKey = 'hero_' + String(Game.c.job).toLowerCase().replace(/\s+/g, '_');
+    const baseKey = 'hero_' + String(baseJob).toLowerCase().replace(/\s+/g, '_');
     const heroImg = (ASSET_FILES[exactKey] && getAssetImage(exactKey)) || getAssetImage(baseKey);
 
     g.save();
@@ -213,13 +213,13 @@
 
     g.scale(Game.facing || 1, 1);
 
-    if (heroImg) {
+    if (heroImg && heroImg.complete && heroImg.naturalWidth > 0) {
       const lungeX = swingRatio ? Math.sin(swingRatio * Math.PI) * 5 : 0;
       const bobY = walking ? -Math.abs(step) * 0.8 : 0;
       g.translate(lungeX, bobY);
       if (swingRatio) g.rotate(Math.sin(swingRatio * Math.PI) * 0.14);
-      drawSpriteAnchored(g, heroImg, 60, 19);
-      if (isAdvanced) oval('#fde047', 0, -44, 4, 4);
+      drawSpriteAnchored(g, heroImg, 62, 19);
+      if (isAdvanced) oval('#fde047', 0, -46, 4, 4);
     } else {
       oval(INK, -5, 14 + step / 2, 4, 3, false);
       oval(INK, 5, 14 - step / 2, 4, 3, false);
@@ -251,19 +251,36 @@
   function drawFallbackScenery(map) {
     const g = ctx();
     if (map === 'sky') {
-      for (let i = 0; i < 12; i++) oval('#fff', (i * 157 + 60) % W, (i * 89 + 40) % H, 34, 13, false);
+      const grad = g.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#93d5f8');
+      grad.addColorStop(0.65, '#d8f1fc');
+      grad.addColorStop(1, '#e8f5e9');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 10; i++) {
+        oval('rgba(255,255,255,0.85)', (i * 157 + 60) % W, (i * 89 + 42) % (H - 90), 36, 13, false);
+      }
+      oval('#7ec484', W * 0.5, H - 52, W * 0.44, 48, false);
       return;
     }
-    for (let i = 0; i < 40; i++) {
-      const x = (i * 157 + 90) % W, y = (i * 89 + 30) % (H - 70);
+    // Dirt road across walk lane
+    g.fillStyle = map === 'town' ? '#e6cfa3' : '#b99c72';
+    g.fillRect(0, 145, W, 175);
+    g.strokeStyle = 'rgba(255,255,255,0.35)';
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, 145); g.lineTo(W, 145); g.moveTo(0, 320); g.lineTo(W, 320); g.stroke();
+
+    for (let i = 0; i < 36; i++) {
+      const x = (i * 157 + 90) % W, y = (i * 89 + 30) % (H - 75);
+      if (y > 142 && y < 323) continue;
       if (map === 'town' && x < SAFE_X) continue;
-      g.fillStyle = map === 'town' ? (i % 3 ? '#7dbd68' : '#fff3a8') : '#4f8a5e';
-      g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill();
+      g.fillStyle = map === 'town' ? (i % 3 ? '#6ab55b' : '#fde047') : '#3d7d52';
+      g.beginPath(); g.arc(x, y, 3.2, 0, Math.PI * 2); g.fill();
     }
-    for (let i = 0; i < (map === 'town' ? 5 : 12); i++) {
-      const x = 150 + i * 113 % (W - 190), y = i % 2 ? 26 : H - 96;
-      poly('#8a5a2b', [[x - 3, y + 14], [x + 3, y + 14], [x + 3, y], [x - 3, y]]);
-      oval(map === 'town' ? '#4e9a51' : '#2f6b45', x, y - 4, 15, 14);
+    for (let i = 0; i < (map === 'town' ? 6 : 11); i++) {
+      const x = 152 + (i * 113) % (W - 185), y = i % 2 ? 28 : H - 96;
+      poly('#7c4d25', [[x - 3.5, y + 14], [x + 3.5, y + 14], [x + 3.5, y], [x - 3.5, y]]);
+      oval(map === 'town' ? '#469e4b' : '#28663e', x, y - 5, 16, 14);
     }
   }
 
@@ -274,8 +291,10 @@
 
     g.fillStyle = meta.bg;
     g.fillRect(0, 0, W, H);
-    if (bgImg) {
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       drawImageCover(g, bgImg, W, H);
+    } else {
+      drawFallbackScenery(map);
     }
 
     // เส้นแบ่งเขตปลอดภัยโปร่งแสง (x <= 135) ไม่บังภาพเมือง

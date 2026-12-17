@@ -1,11 +1,10 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-  <base target="_top">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
-<style>
+  <title>Skyfarer Online</title>
+  <style>
   :root {
     --sky: #bfe3f5;
     --cloud: #ffffff;
@@ -697,66 +696,240 @@
     border: 2px solid #b45309;
     color: #1e293b;
   }
-
-
-  .prog-box {
+.prog-box {
     margin-top: 10px;
-    background: #f8fcff;
+    background: linear-gradient(180deg, #f8fcff 0%, #f1f7fd 100%);
     border: 1.5px solid var(--border);
-    border-radius: 12px;
-    padding: 9px 11px;
+    border-radius: 13px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
     gap: 8px;
+    box-shadow: 0 2px 6px rgba(15, 41, 66, 0.04);
   }
   .prog-box h4 {
     margin: 0;
     font-family: 'Mitr', sans-serif;
     font-size: .88rem;
+    font-weight: 600;
     color: #0f2942;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
   }
-  .prog-row-btns { display: flex; flex-wrap: wrap; gap: 5px; }
-  .tree-branch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .sp-pts-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #7dd3fc;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-size: .74rem;
+    font-family: 'Sarabun', sans-serif;
+    font-weight: 700;
+  }
+  .sp-pts-badge.has-pts {
+    background: #dcfce7;
+    color: #15803d;
+    border-color: #86efac;
+  }
+  .prog-row-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .preset-slot-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 3px 5px;
+  }
+  .tree-branch-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 560px) {
+    .tree-branch-grid { grid-template-columns: 1fr; }
+  }
   .tree-col {
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    padding: 7px;
+    border-radius: 11px;
+    padding: 8px;
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
-  .tree-col-title { font-size: .78rem; font-weight: 700; color: #0369a1; }
+  .tree-col.branch-tank { border-top: 3px solid #0284c7; }
+  .tree-col.branch-dps  { border-top: 3px solid #e11d48; }
+  .tree-col-title {
+    font-size: .78rem;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .tree-col.branch-tank .tree-col-title { color: #0369a1; }
+  .tree-col.branch-dps  .tree-col-title { color: #be123c; }
   .tree-node-btn {
     width: 100%;
     text-align: left;
-    padding: 6px 8px;
-    border-radius: 8px;
+    padding: 7px 8px;
+    border-radius: 9px;
     border: 1px solid #cbd5e1;
     background: #f8fafc;
     cursor: pointer;
     font-size: .74rem;
-    line-height: 1.3;
+    line-height: 1.32;
+    transition: transform .12s ease, border-color .12s ease, background .12s ease;
   }
-  .tree-node-btn:hover:not(:disabled) { border-color: #0284c7; background: #eff6ff; }
-  .tree-node-btn:disabled { opacity: .6; cursor: not-allowed; }
+  .tree-node-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: #0284c7;
+    background: #eff6ff;
+  }
+  .tree-node-btn.active-node {
+    background: #f0fdf4;
+    border-color: #4ade80;
+  }
+  .tree-node-btn.maxed-node {
+    background: #fefce8;
+    border-color: #facc15;
+  }
+  .tree-node-btn:disabled {
+    opacity: .62;
+    cursor: not-allowed;
+  }
+  .tree-node-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    color: #0f2942;
+  }
+  .tree-pips {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .tree-pip {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid #64748b;
+    background: #e2e8f0;
+  }
+  .tree-pip.filled {
+    background: #16a34a;
+    border-color: #15803d;
+  }
   .passive-chip {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     background: #ffffff;
     border: 1px solid #cbd5e1;
     border-radius: 9px;
-    padding: 5px 8px;
+    padding: 6px 8px;
     font-size: .75rem;
   }
-
+  .passive-chip.is-on {
+    border-color: #6ee7b7;
+    background: #f0fdf4;
+  }
+  #quickSpPotionBtn {
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    border: 1px solid #047857;
+    font-weight: 700;
+  }
+  #quickSpPotionBtn:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+  #quickSpPotionBtn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+  }
+  #mpFill {
+    background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+  }
+.farm-settings-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    background: var(--soft);
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-size: .82rem;
+  }
+  .farm-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .farm-settings-bar input[type="range"] {
+    width: 110px;
+    accent-color: #16a34a;
+  }
+  .farm-hint {
+    width: 100%;
+    color: var(--muted);
+    font-size: .76rem;
+    margin: 0;
+  }
+  .bag-filter-row, .bag-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+  }
+  .set-info-card:empty { display: none; }
+  .set-info-card {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: .8rem;
+  }
+  .chat-card, .rank-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 13px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .chat-card h3, .rank-card h3 { font-size: .95rem; }
+  .chat-log {
+    height: 175px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    background: #f8fcff;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 9px;
+    font-size: .86rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .chat-form { display: flex; gap: 6px; }
+  .chat-form input { flex: 1; min-width: 0; }
 </style>
-
 </head>
 <body>
 <main>
@@ -783,14 +956,13 @@
   <section id="lobbyView">
     <div class="vital-row">
       <div class="vital-box"><span id="hpText">HP</span><div class="meter"><i id="hpFill"></i></div></div>
-      <div class="vital-box"><span id="mpText">MP</span><div class="meter"><i id="mpFill"></i></div></div>
+      <div class="vital-box"><span id="mpText">SP</span><div class="meter"><i id="mpFill"></i></div></div>
       <div class="vital-box"><span id="expText">EXP</span><div class="meter"><i id="expFill"></i></div></div>
     </div>
 
     <div id="jobs"></div>
 
     <div class="game-shell">
-      <!-- ฝั่งซ้าย: ฉากแผนที่ (มี NPC ช่างตีเหล็ก ดาริน ยืนในเมือง), ตัวกรองมอนสเตอร์, แถบสกิล และเควส -->
       <div class="game-stage">
         <div class="map-bar">
           <div>📍 <strong id="mapName">เมืองเริ่มต้น (Town)</strong></div>
@@ -813,25 +985,24 @@
           </div>
         </div>
 
-        <div class="farm-settings" id="farmSettings">
-          <label><input type="checkbox" id="afPotionOn"> 🧪 กินยาเมื่อ HP ต่ำกว่า <b id="afPotionPctText">55%</b></label>
-          <input type="range" id="afPotionPct" min="10" max="90" step="5" value="55" aria-label="ระดับ HP เปอร์เซ็นต์ที่ให้กินยาอัตโนมัติ">
-          <label><input type="checkbox" id="afFollowQuest"> 🎯 ตามเป้าหมายเควสอัตโนมัติ</label>
-          <label><input type="checkbox" id="afFightBoss"> ⚔️ ให้ออโต้ฟาร์มสู้บอสด้วย</label>
-          <p class="farm-hint">ใช้ร่วมกับ 🤖 ออโต้ฟาร์ม: เควสเปลี่ยนแล้วจะย้ายแผนที่/มอนให้เอง และรับรางวัลเมื่อครบ (ไม่ย้ายถ้ามอนเก่งกว่าตัวเองเกิน 5 เลเวล)</p>
+        <div id="farmSettings" class="farm-settings-bar">
+          <label class="farm-check"><input type="checkbox" id="afPotionOn"> กินยาเมื่อ HP ต่ำกว่า <b id="afPotionPctText">55%</b></label>
+          <input type="range" id="afPotionPct" min="20" max="85" step="5" value="55">
+          <label class="farm-check"><input type="checkbox" id="afFollowQuest"> ตามเป้าหมายเควสอัตโนมัติ</label>
+          <label class="farm-check"><input type="checkbox" id="afFightBoss"> ให้ออโต้ฟาร์มสู้บอสด้วย</label>
+          <small class="farm-hint">ใช้ร่วมกับ 🤖 ออโต้ฟาร์ม: เควสเปลี่ยนแล้วจะย้ายแผนที่/มอนให้เอง และรับรางวัลเมื่อครบ (ไม่ย้ายถ้ามอนเก่งกว่าตัวเองเกิน 5 เลเวล)</small>
         </div>
 
-        <canvas id="world" width="800" height="600"></canvas>
+        <canvas id="world" width="640" height="480"></canvas>
 
         <div class="stage-bottom-bar">
           <div id="mp" hidden></div>
           <div id="skills"></div>
-          <p class="controls-hint">คลิกพื้น/มอนสเตอร์ หรือคลิก <b>🔨 ช่างตีเหล็ก ดาริน</b> ในเมืองเพื่อตีบวก · <b>WASD</b> เดิน · <b>1-5</b> สกิล · <b>Q</b> ยา · <b>F</b> ออโต้ฟาร์ม</p>
+          <p class="controls-hint">คลิกพื้น/มอนสเตอร์ หรือคลิก <b>🔨 ช่างตีเหล็ก ดาริน</b> ในเมืองเพื่อตีบวก · <b>WASD</b> เดิน · <b>1-5</b> สกิล · <b>Q</b> ยา HP · <b>E</b> ยา SP · <b>F</b> ออโต้ฟาร์ม</p>
           <div id="quest"></div>
         </div>
       </div>
 
-      <!-- ฝั่งขวา: แผงควบคุมแบบ 5 แท็บแนวนอน (ตัวละคร | ตีบวก | กระเป๋า | สังคม | เซิร์ฟเวอร์) -->
       <aside class="game-side">
         <nav class="side-tabs" aria-label="หมวดหมู่เมนูด้านข้าง">
           <button class="tab-btn active" type="button" data-side-tab="char" onclick="switchSideTab('char')">⚔️ ตัวละคร</button>
@@ -843,65 +1014,75 @@
           <button class="tab-btn" type="button" data-side-tab="server" onclick="switchSideTab('server')">☁️ เซิร์ฟเวอร์</button>
         </nav>
 
-        <!-- แท็บ 1: อุปกรณ์สวมใส่ + ค่าสเตตัส -->
         <div class="tab-pane" data-tab-pane="char">
           <div class="equip-panel" id="equipPanel"></div>
           <div class="stats-card">
             <h3>📊 ค่าสถานะตัวละคร</h3>
             <dl id="cStats"></dl>
+            <div id="charProgressionBox"></div>
           </div>
         </div>
 
-        <!-- แท็บ 2: โรงตีเหล็ก NPC ช่างตีเหล็ก ดาริน (+1 ถึง +10) -->
         <div class="tab-pane" data-tab-pane="forge" hidden>
           <div id="forgePanel"></div>
         </div>
 
-        <!-- แท็บ 3: กระเป๋าและร้านค้า พร้อมตัวกรองหมวดหมู่ & ปุ่มขายวัตถุดิบทั้งหมด -->
         <div class="tab-pane" data-tab-pane="bag" hidden>
           <div class="bag-toolbar">
-            <div class="bag-filters">
+            <div class="bag-filter-row" role="group" aria-label="กรองไอเทมในกระเป๋า">
               <button class="filter-pill active" type="button" data-bag-filter="all" onclick="setBagFilter('all')">ทั้งหมด</button>
-              <button class="filter-pill" type="button" data-bag-filter="equip" onclick="setBagFilter('equip')">อาวุธ/เกราะ</button>
-              <button class="filter-pill" type="button" data-bag-filter="consumable" onclick="setBagFilter('consumable')">ยาฟื้นพลัง</button>
-              <button class="filter-pill" type="button" data-bag-filter="loot" onclick="setBagFilter('loot')">วัตถุดิบ</button>
+              <button class="filter-pill" type="button" data-bag-filter="equip" onclick="setBagFilter('equip')">⚔️ อุปกรณ์</button>
+              <button class="filter-pill" type="button" data-bag-filter="consumable" onclick="setBagFilter('consumable')">🧪 ยา/ฟื้นฟู</button>
+              <button class="filter-pill" type="button" data-bag-filter="loot" onclick="setBagFilter('loot')">💎 วัตถุดิบ</button>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span id="bagGoldBadge" class="gold-pill">💰 0 G</span>
-              <button class="mini secondary" type="button" onclick="sellAllMaterials()" title="ขายวัตถุดิบดรอปจากมอนทั้งหมดในเขตปลอดภัย">ขายวัตถุดิบทั้งหมด</button>
+            <div class="bag-actions-row">
+              <span id="bagGoldBadge" class="gold-pill">💰 100 G</span>
+              <button class="mini secondary" type="button" onclick="sellAllMaterials()">🪙 ขายวัตถุดิบทั้งหมด</button>
             </div>
           </div>
-          <div id="setInfo" class="set-info"></div>
+          <div id="setInfo" class="set-info-card"></div>
           <div id="bag"></div>
         </div>
 
-        <!-- แท็บ 4: แชทผู้เล่น & อันดับผู้เล่นออนไลน์ -->
         <div class="tab-pane" data-tab-pane="social" hidden>
-          <div class="social-card">
-            <div class="social-head">
-              <h3>💬 แชทผู้เล่นออนไลน์</h3>
-              <button class="mini secondary" type="button" onclick="refreshChat(true)">🔄 รีเฟรช</button>
-            </div>
-            <div id="chatLog"></div>
-            <div class="chat-row">
-              <input id="chatInput" maxlength="120" placeholder="พิมพ์ข้อความแชท (ต้องล็อกอินเซิร์ฟเวอร์)..." aria-label="ข้อความแชท">
+          <div class="chat-card">
+            <h3>💬 แชทสดออนไลน์</h3>
+            <div id="chatLog" class="chat-log" aria-live="polite"></div>
+            <div class="chat-form">
+              <input id="chatInput" maxlength="140" placeholder="พิมพ์ข้อความแชท…" autocomplete="off">
               <button id="chatSend" class="mini" type="button">ส่ง</button>
             </div>
           </div>
-
-          <div class="social-card">
-            <div class="social-head">
-              <h3>🏆 อันดับผู้เล่นสูงสุด (Top 15)</h3>
-              <button class="mini secondary" type="button" onclick="refreshRanking()">🔄 อัปเดต</button>
-            </div>
+          <div class="rank-card">
+            <h3>🏆 อันดับผู้เล่นสูงสุด</h3>
             <div id="ranking"></div>
           </div>
         </div>
 
-        <!-- แท็บ 5: ระบบบัญชีออนไลน์ เชื่อมต่อ Google Sheets + ซิงก์ตัวละครในเครื่อง -->
         <div class="tab-pane" data-tab-pane="server" hidden>
-          <div id="serverAccountBox" class="account-card"></div>
-
+          <div id="serverAccountBox" class="account-card">
+            <h3>☁️ เข้าสู่ระบบ / สมัครบัญชีออนไลน์ (Multiplayer)</h3>
+            <p class="account-desc">
+              เล่นและตีบวกแบบออฟไลน์ได้ทันที หรือล็อกอิน/สมัครบัญชีเพื่อ <strong>เซฟลง Google Sheets ข้ามอุปกรณ์, พิมพ์แชท และขึ้นบอร์ดอันดับสูงสุด</strong>
+            </p>
+            <div class="form-grid">
+              <div class="form-row">
+                <input id="authUser" maxlength="16" placeholder="ชื่อผู้ใช้ (a-z, 0-9, _)" autocomplete="username">
+                <input id="authPass" type="password" maxlength="64" placeholder="รหัสผ่าน (6 ตัวขึ้นไป)" autocomplete="current-password">
+              </div>
+              <div class="form-row" id="authPass2Row" style="display:none">
+                <input id="authPass2" type="password" maxlength="64" placeholder="ใส่รหัสผ่านอีกครั้งเพื่อยืนยัน" autocomplete="new-password">
+              </div>
+              <div class="form-row">
+                <button class="mini primary-blue" type="button" onclick="submitServerAuth('login')">🔑 เข้าสู่ระบบ</button>
+                <button class="mini" type="button" onclick="submitServerAuth('register')">📝 สมัครบัญชีใหม่</button>
+              </div>
+              <div class="form-grid" style="margin-top:6px;">
+                <input id="newCharName" maxlength="16" placeholder="ชื่อตัวละครออนไลน์ (3-16 ตัวอักษร)" style="display:none">
+                <label id="syncLocalProgressChk" style="display:none"><input type="checkbox" checked> ซิงก์ความคืบหน้าเริ่มต้น</label>
+              </div>
+            </div>
+          </div>
           <div class="account-card">
             <h3>🛠️ จัดการข้อมูลทดสอบในเครื่อง</h3>
             <p class="account-desc">รีเซ็ตข้อมูลตัวละครโหมดออฟไลน์ในเบราว์เซอร์นี้กลับเป็นเลเวล 1 (ไม่มีผลกับตัวละครที่เซฟบนเซิร์ฟเวอร์แล้ว)</p>
@@ -978,7 +1159,7 @@
     item_iarmor:       'item_iarmor.png',
     item_jelly:        'item_jelly.png',
     item_spore:        'item_spore.png',
-    item_stone:        'item_stone.png'
+    item_stone:        'item_stone.png',
     anim_extra_fx: 'anim_extra_fx.png',
     anim_hero_sheet: 'anim_hero_sheet.png',
     boss_forest_guardian: 'boss_forest_guardian.png',
@@ -1013,6 +1194,56 @@
     node_herb: 'node_herb.png',
     node_ore: 'node_ore.png',
     node_tree: 'node_tree.png',
+    // Boss Set (6) & Class 3 Sprites (8)
+    hero_aegis_knight: 'hero_aegis_knight.png',
+    hero_arch_mage: 'hero_arch_mage.png',
+    hero_astral_warlock: 'hero_astral_warlock.png',
+    hero_blade_sovereign: 'hero_blade_sovereign.png',
+    hero_high_archon: 'hero_high_archon.png',
+    hero_phantom_rogue: 'hero_phantom_rogue.png',
+    hero_thunder_saint: 'hero_thunder_saint.png',
+    hero_wind_ranger: 'hero_wind_ranger.png',
+    item_ew_blade: 'item_ew_blade.png',
+    item_ew_plate: 'item_ew_plate.png',
+    item_rk_blade: 'item_rk_blade.png',
+    item_rk_plate: 'item_rk_plate.png',
+    item_tw_blade: 'item_tw_blade.png',
+    item_tw_plate: 'item_tw_plate.png',
+    'skill_quick_slash': 'skill_quick_slash.png',
+    'skill_first_aid': 'skill_first_aid.png',
+    'skill_focus_stance': 'skill_focus_stance.png',
+    'skill_power_strike': 'skill_power_strike.png',
+    'skill_whirlwind': 'skill_whirlwind.png',
+    'skill_war_cry': 'skill_war_cry.png',
+    'skill_iron_cleave': 'skill_iron_cleave.png',
+    'skill_twin_shot': 'skill_twin_shot.png',
+    'skill_arrow_rain': 'skill_arrow_rain.png',
+    'skill_swift_step': 'skill_swift_step.png',
+    'skill_volley_burst': 'skill_volley_burst.png',
+    'skill_heal': 'skill_heal.png',
+    'skill_holy_fist': 'skill_holy_fist.png',
+    'skill_blessing': 'skill_blessing.png',
+    'skill_smite_light': 'skill_smite_light.png',
+    'skill_fire_bolt': 'skill_fire_bolt.png',
+    'skill_frost_nova': 'skill_frost_nova.png',
+    'skill_mana_shield': 'skill_mana_shield.png',
+    'skill_arcane_surge': 'skill_arcane_surge.png',
+    'skill_shield_wall': 'skill_shield_wall.png',
+    'skill_blade_dance': 'skill_blade_dance.png',
+    'skill_piercing_arrow': 'skill_piercing_arrow.png',
+    'skill_shadow_step': 'skill_shadow_step.png',
+    'skill_sanctuary': 'skill_sanctuary.png',
+    'skill_thunder_palm': 'skill_thunder_palm.png',
+    'skill_meteor': 'skill_meteor.png',
+    'skill_curse_field': 'skill_curse_field.png',
+    'skill_aegis_bastion': 'skill_aegis_bastion.png',
+    'skill_tempest_slash': 'skill_tempest_slash.png',
+    'skill_gale_piercer': 'skill_gale_piercer.png',
+    'skill_void_mirage': 'skill_void_mirage.png',
+    'skill_celestial_hymn': 'skill_celestial_hymn.png',
+    'skill_heavenly_bolt': 'skill_heavenly_bolt.png',
+    'skill_cataclysm_orb': 'skill_cataclysm_orb.png',
+    'skill_astral_rift': 'skill_astral_rift.png',
   };
 
   const MAPS = ['town', 'forest', 'sky'];
@@ -1216,6 +1447,14 @@
   SKILL_TREES.Monk = SKILL_TREES.Acolyte;
   SKILL_TREES.Elementalist = SKILL_TREES.Mage;
   SKILL_TREES.Mystic = SKILL_TREES.Mage;
+  SKILL_TREES['Aegis Knight'] = SKILL_TREES.Fighter;
+  SKILL_TREES['Blade Sovereign'] = SKILL_TREES.Fighter;
+  SKILL_TREES['Wind Ranger'] = SKILL_TREES.Scout;
+  SKILL_TREES['Phantom Rogue'] = SKILL_TREES.Scout;
+  SKILL_TREES['High Archon'] = SKILL_TREES.Acolyte;
+  SKILL_TREES['Thunder Saint'] = SKILL_TREES.Acolyte;
+  SKILL_TREES['Arch Mage'] = SKILL_TREES.Mage;
+  SKILL_TREES['Astral Warlock'] = SKILL_TREES.Mage;
 
   const PASSIVE_SKILLS = [
     { id: 'ps_vitality', name: 'พละกำลังนักผจญภัย', reqLv: 1,  effect: { hpBonus: 90, defFlat: 4 },         desc: 'Max HP +90 · DEF +4' },
@@ -1314,6 +1553,24 @@
     return out;
   }
 
+const ACHIEVEMENT_DEFS = [
+    { id: 'ach_hunter_10', name: 'นักล่าฝึกหัด',    reqKills: 10,  titleId: 'novice_t',   rewardGold: 150,  desc: 'ปราบมอนสเตอร์ครบ 10 ตัว' },
+    { id: 'ach_hunter_50', name: 'ผู้พิชิตแดนไกล',  reqKills: 50,  titleId: 'guardian_t', rewardGold: 600,  desc: 'ปราบมอนสเตอร์ครบ 50 ตัว' },
+    { id: 'ach_slayer_150',name: 'ตำนานแห่งท้องนภา',reqKills: 150, titleId: 'sky_lord_t', rewardGold: 1800, desc: 'ปราบมอนสเตอร์ครบ 150 ตัว' }
+  ];
+
+  const DAILY_QUEST_DEFS = [
+    { id: 'dq_slay_15', name: 'ภารกิจประจำวัน: ปราบมอนสเตอร์ 15 ตัว', goal: 15, gold: 250, sppotion: 2 }
+  ];
+
+  function todayDateKey_() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
   const expToNext = level => Math.floor(40 * Math.pow(level, 1.6));
   const maxHp = c => 50 + c.sta * 10 + c.level * 5 + (typeof getProgressionBonuses === 'function' ? getProgressionBonuses(c).hpBonus : 0);
   const attackPower = c => (5 + c[jobOf(c).main] * 1.5 + bonus(c, 'weapon', 'atk')) * (typeof getProgressionBonuses === 'function' ? getProgressionBonuses(c).atkMult : 1);
@@ -1325,6 +1582,10 @@
     if (!base || base.includes('YOUR_USERNAME')) return '';
     return base;
   }
+
+  window.ASSET_FILES = ASSET_FILES;
+  window.LOCAL_UPGRADE_RULES = LOCAL_UPGRADE_RULES;
+  window.LOCAL_ITEMS = LOCAL_ITEMS;
 </script>
 
 <script>
@@ -1367,7 +1628,7 @@ const INK = '#17324d';
     }
     if (!candidates.length) return null;
 
-    const record = { state: 'loading', img: new Image(), idx: 0 };
+    const imgEl = new Image(); const record = { state: 'loading', img: imgEl, idx: 0 };
     AssetCache[key] = record;
 
     const tryLoad = () => {
@@ -1509,8 +1770,8 @@ const INK = '#17324d';
     const swingRatio = now - Game.hitAt < 180 ? (now - Game.hitAt) / 180 : 0;
     const swing = swingRatio * 1.6;
 
-    const exactKey = 'hero_' + String(Game.c.job).toLowerCase();
-    const baseKey = 'hero_' + String(baseJob).toLowerCase();
+    const exactKey = 'hero_' + String(Game.c.job).toLowerCase().replace(/\s+/g, '_');
+    const baseKey = 'hero_' + String(baseJob).toLowerCase().replace(/\s+/g, '_');
     const heroImg = (ASSET_FILES[exactKey] && getAssetImage(exactKey)) || getAssetImage(baseKey);
 
     g.save();
@@ -1542,13 +1803,13 @@ const INK = '#17324d';
 
     g.scale(Game.facing || 1, 1);
 
-    if (heroImg) {
+    if (heroImg && heroImg.complete && heroImg.naturalWidth > 0) {
       const lungeX = swingRatio ? Math.sin(swingRatio * Math.PI) * 5 : 0;
       const bobY = walking ? -Math.abs(step) * 0.8 : 0;
       g.translate(lungeX, bobY);
       if (swingRatio) g.rotate(Math.sin(swingRatio * Math.PI) * 0.14);
-      drawSpriteAnchored(g, heroImg, 60, 19);
-      if (isAdvanced) oval('#fde047', 0, -44, 4, 4);
+      drawSpriteAnchored(g, heroImg, 62, 19);
+      if (isAdvanced) oval('#fde047', 0, -46, 4, 4);
     } else {
       oval(INK, -5, 14 + step / 2, 4, 3, false);
       oval(INK, 5, 14 - step / 2, 4, 3, false);
@@ -1580,19 +1841,36 @@ const INK = '#17324d';
   function drawFallbackScenery(map) {
     const g = ctx();
     if (map === 'sky') {
-      for (let i = 0; i < 12; i++) oval('#fff', (i * 157 + 60) % W, (i * 89 + 40) % H, 34, 13, false);
+      const grad = g.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#93d5f8');
+      grad.addColorStop(0.65, '#d8f1fc');
+      grad.addColorStop(1, '#e8f5e9');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 10; i++) {
+        oval('rgba(255,255,255,0.85)', (i * 157 + 60) % W, (i * 89 + 42) % (H - 90), 36, 13, false);
+      }
+      oval('#7ec484', W * 0.5, H - 52, W * 0.44, 48, false);
       return;
     }
-    for (let i = 0; i < 40; i++) {
-      const x = (i * 157 + 90) % W, y = (i * 89 + 30) % (H - 70);
+    // Dirt road across walk lane
+    g.fillStyle = map === 'town' ? '#e6cfa3' : '#b99c72';
+    g.fillRect(0, 145, W, 175);
+    g.strokeStyle = 'rgba(255,255,255,0.35)';
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, 145); g.lineTo(W, 145); g.moveTo(0, 320); g.lineTo(W, 320); g.stroke();
+
+    for (let i = 0; i < 36; i++) {
+      const x = (i * 157 + 90) % W, y = (i * 89 + 30) % (H - 75);
+      if (y > 142 && y < 323) continue;
       if (map === 'town' && x < SAFE_X) continue;
-      g.fillStyle = map === 'town' ? (i % 3 ? '#7dbd68' : '#fff3a8') : '#4f8a5e';
-      g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill();
+      g.fillStyle = map === 'town' ? (i % 3 ? '#6ab55b' : '#fde047') : '#3d7d52';
+      g.beginPath(); g.arc(x, y, 3.2, 0, Math.PI * 2); g.fill();
     }
-    for (let i = 0; i < (map === 'town' ? 5 : 12); i++) {
-      const x = 150 + i * 113 % (W - 190), y = i % 2 ? 26 : H - 96;
-      poly('#8a5a2b', [[x - 3, y + 14], [x + 3, y + 14], [x + 3, y], [x - 3, y]]);
-      oval(map === 'town' ? '#4e9a51' : '#2f6b45', x, y - 4, 15, 14);
+    for (let i = 0; i < (map === 'town' ? 6 : 11); i++) {
+      const x = 152 + (i * 113) % (W - 185), y = i % 2 ? 28 : H - 96;
+      poly('#7c4d25', [[x - 3.5, y + 14], [x + 3.5, y + 14], [x + 3.5, y], [x - 3.5, y]]);
+      oval(map === 'town' ? '#469e4b' : '#28663e', x, y - 5, 16, 14);
     }
   }
 
@@ -1603,8 +1881,10 @@ const INK = '#17324d';
 
     g.fillStyle = meta.bg;
     g.fillRect(0, 0, W, H);
-    if (bgImg) {
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       drawImageCover(g, bgImg, W, H);
+    } else {
+      drawFallbackScenery(map);
     }
 
     // เส้นแบ่งเขตปลอดภัยโปร่งแสง (x <= 135) ไม่บังภาพเมือง
@@ -2031,6 +2311,8 @@ const W = 640, H = 480;
       mobs: mobsFor(startMap)
     });
     updateMapBadge();
+    initFarmSettingsControls();
+    renderMonsterFilterChips();
 
     $('world').onpointerdown = e => {
       const box = $('world').getBoundingClientRect();
@@ -2298,13 +2580,58 @@ const W = 640, H = 480;
     return best;
   }
 
+  function initFarmSettingsControls() {
+    const chkPot = $('afPotionOn');
+    const rngPot = $('afPotionPct');
+    const txtPot = $('afPotionPctText');
+    if (chkPot && !chkPot._bound) {
+      chkPot.checked = true;
+      chkPot._bound = true;
+    }
+    if (rngPot && !rngPot._bound) {
+      rngPot._bound = true;
+      const syncPct = () => {
+        if (txtPot) txtPot.textContent = `${rngPot.value}%`;
+      };
+      rngPot.addEventListener('input', syncPct);
+      syncPct();
+    }
+  }
+
   function updateAutoFarm(now) {
     if (!Game.autoFarm || !Game.running || !Game.c) return;
 
-    // 1. กินยาอัตโนมัติเมื่อ HP ต่ำกว่า 55%
-    if (Game.hp < maxHp(Game.c) * 0.55 && (Game.c.items.potion || 0) > 0 && now - (Game.autoPotionAt || 0) > 1500) {
+    // 1. กินยาอัตโนมัติตามค่าที่ตั้งไว้ (ค่าเริ่มต้น 55%)
+    const usePotAuto = $('afPotionOn') ? $('afPotionOn').checked : true;
+    const potPct = ($('afPotionPct') ? Number($('afPotionPct').value) || 55 : 55) / 100;
+    if (usePotAuto && Game.hp < maxHp(Game.c) * potPct && (Game.c.items.potion || 0) > 0 && now - (Game.autoPotionAt || 0) > 1500) {
       Game.autoPotionAt = now;
       usePotion();
+    }
+
+    // 1.5 ตามเป้าหมายเควสอัตโนมัติ (รับรางวัลเมื่อครบ + ย้ายแมพไปล่ามอนเควสถัดไปหากเลเวลไม่ห่างเกิน 5)
+    if ($('afFollowQuest') && $('afFollowQuest').checked && Game.c.quests && Game.c.quest) {
+      const qIdx = Math.max(0, Math.min(Game.c.quests.length - 1, Game.c.quest.index || 0));
+      const qDef = Game.c.quests[qIdx];
+      if (qDef) {
+        if (Game.c.quest.progress >= qDef.goal && !Game.trading && now - (Game.autoClaimAt || 0) > 2500) {
+          Game.autoClaimAt = now;
+          if (typeof claimReward === 'function') claimReward();
+        } else {
+          const qMob = MONSTERS.find(m => m.name === qDef.target);
+          if (qMob && qMob.level <= Game.c.level + 5) {
+            if (Game.map !== qMob.map) {
+              enterMap(qMob.map, 68);
+            }
+            if (!Game.allowedMobs || Game.allowedMobs.size !== 1 || !Game.allowedMobs.has(qDef.target)) {
+              Game.allowedMobs = new Set([qDef.target]);
+              saveAllowedMobs();
+              renderMonsterFilterChips();
+              Game.target = null;
+            }
+          }
+        }
+      }
     }
 
     // 2. ล็อกเป้าหมายมอนสเตอร์อัตโนมัติ
@@ -2435,6 +2762,11 @@ function updateCombat(now, dt) {
     countQuestKill(mob.type.name);
     c.exp += mob.type.exp;
     c.gold += mob.type.gold;
+    c.progStats = c.progStats || { kills: 0, dailyKills: 0, dailyDate: todayDateKey_() }; // progStats
+    const dKey = typeof todayDateKey_ === 'function' ? todayDateKey_() : '';
+    if (c.progStats.dailyDate !== dKey) { c.progStats.dailyDate = dKey; c.progStats.dailyKills = 0; c.dailyClaimed = false; }
+    c.progStats.kills = (Number(c.progStats.kills) || 0) + 1;
+    c.progStats.dailyKills = (Number(c.progStats.dailyKills) || 0) + 1;
     Game.mobs[Game.mobs.indexOf(mob)] = spawn(mob.type);
     if (Game.target === mob) Game.target = Game.dest = null;
     Game.dirty = true;
@@ -2499,7 +2831,7 @@ function updateCombat(now, dt) {
     const spCount = c.items.sppotion || 0;
     if ($('quickSpPotionBtn')) {
       $('quickSpPotionBtn').textContent = `⚡ ยา SP (${spCount}) [E]`;
-      $('quickSpPotionBtn').disabled = spCount < 1;
+      $('quickSpPotionBtn').disabled = spCount < 1 || Game.mp >= maxMp(c);
     }
 
     const rows = [
@@ -2533,6 +2865,20 @@ function updateCombat(now, dt) {
     if (typeof renderCharacterProgressionBox === 'function') renderCharacterProgressionBox();
   }
 
+function buildProgressionPayload(c) {
+    if (!c) return null;
+    return {
+      skillTree: c.skillTree && typeof c.skillTree === 'object' ? c.skillTree : {},
+      passives: Array.isArray(c.passives) ? c.passives : ['ps_vitality'],
+      titleId: c.titleId || 'novice_t',
+      traitId: c.traitId || 'balanced',
+      statPresets: c.statPresets && typeof c.statPresets === 'object' ? c.statPresets : {},
+      progStats: c.progStats && typeof c.progStats === 'object' ? c.progStats : { kills: 0, dailyKills: 0, dailyDate: '' },
+      dailyClaimed: Boolean(c.dailyClaimed),
+      claimedAchievements: Array.isArray(c.claimedAchievements) ? c.claimedAchievements : []
+    };
+  }
+
   /** เซฟเบื้องหลัง ไม่หยุดเกม; รองรับทั้งโหมด Offline (localStorage) และโหมดเชื่อมต่อเซิร์ฟเวอร์ (Google Sheets) */
   Game.save = function (done) {
     if (Game.saving) {
@@ -2556,8 +2902,10 @@ function updateCombat(now, dt) {
     if ($('saveBtn')) $('saveBtn').disabled = true;
     const loot = Object.assign({}, Game.loot);
     const used = Game.used;
+    const usedItems = Object.assign({}, Game.usedItems || {});
     Game.loot = {};
     Game.used = 0;
+    Game.usedItems = {};
     const { job, level, exp, gold, str, sta, dex, int, statPoint } = Game.c;
 
     google.script.run
@@ -2567,6 +2915,13 @@ function updateCombat(now, dt) {
         if (res && typeof res === 'object') {
           if (res.equip) Game.c.equip = res.equip;
           if (res.upgrades) Game.c.upgrades = res.upgrades;
+          if (res.progression && typeof res.progression === 'object') {
+            Game.c.skillTree = res.progression.skillTree || Game.c.skillTree || {};
+            Game.c.passives = res.progression.passives || Game.c.passives || ['ps_vitality'];
+            Game.c.titleId = res.progression.titleId || Game.c.titleId || 'novice_t';
+            Game.c.traitId = res.progression.traitId || Game.c.traitId || 'balanced';
+            Game.c.statPresets = res.progression.statPresets || Game.c.statPresets || {};
+          }
         }
         if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
         $('message').textContent = '☁️ บันทึกข้อมูลลงเซิร์ฟเวอร์เรียบร้อย';
@@ -2578,6 +2933,8 @@ function updateCombat(now, dt) {
         Game.dirty = true;
         Object.entries(loot).forEach(([id, n]) => Game.loot[id] = (Game.loot[id] || 0) + n);
         Game.used += used;
+        Game.usedItems = Game.usedItems || {};
+        Object.entries(usedItems).forEach(([uid, n]) => Game.usedItems[uid] = (Game.usedItems[uid] || 0) + n);
         const msg = err && err.message ? err.message.replace(/^Error: /, '') : String(err);
         if (msg.includes('SESSION_EXPIRED') && typeof handleSessionExpired === 'function') {
           handleSessionExpired();
@@ -2588,7 +2945,7 @@ function updateCombat(now, dt) {
       })
       .saveCharacter(token, {
         job, level, exp, gold, str, sta, dex, int, statPoint,
-        map: Game.map, loot, used, usedItems: Game.usedItems || {}, equip: Game.c.equip, questProgress: Game.c.quest.progress
+        map: Game.map, loot, used, usedItems: Game.usedItems || {}, equip: Game.c.equip, questProgress: Game.c.quest.progress, progression: buildProgressionPayload(Game.c)
       });
   };
 </script>
@@ -3593,6 +3950,26 @@ const bonus = (c, slot, key) => {
     Mystic:       'Astral Warlock'
   };
 
+const CLASS3_ULTIMATES = {
+    'Aegis Knight':    ['Guardian',     { name: 'Aegis Bastion',  type: 'buff', buffs: { def: 45, atk: 1.2 }, time: 14, mp: 45, cd: 28 }],
+    'Blade Sovereign': ['Duelist',      { name: 'Tempest Slash',  type: 'area', center: 'self',   radius: 115, mult: 3.4, mp: 45, cd: 10 }],
+    'Wind Ranger':     ['Hunter',       { name: 'Gale Piercer',   type: 'hit',  mult: 5.0, mp: 40, cd: 9 }],
+    'Phantom Rogue':   ['Trickster',    { name: 'Void Mirage',    type: 'buff', buffs: { haste: 0.45, speed: 1.6 }, time: 14, mp: 40, cd: 28 }],
+    'High Archon':     ['Bishop',       { name: 'Celestial Hymn', type: 'buff', buffs: { atk: 1.4, def: 30 }, time: 30, mp: 50, cd: 40 }],
+    'Thunder Saint':   ['Monk',         { name: 'Heavenly Bolt',  type: 'hit',  mult: 5.2, mp: 45, cd: 9 }],
+    'Arch Mage':       ['Elementalist', { name: 'Cataclysm Orb',  type: 'area', center: 'target', radius: 130, mult: 3.8, mp: 55, cd: 12 }],
+    'Astral Warlock':  ['Mystic',       { name: 'Astral Rift',    type: 'area', center: 'self',   radius: 145, mult: 3.0, mp: 48, cd: 10 }]
+  };
+
+  Object.entries(CLASS3_ULTIMATES).forEach(([c3Name, [c2Base, ultSkill]]) => {
+    const parentJob = JOBS[c2Base] || { main: 'str', reach: 45, skills: NOVICE_SKILLS };
+    JOBS[c3Name] = {
+      ...parentJob,
+      base: parentJob.base || c2Base,
+      skills: [...parentJob.skills, ultSkill]
+    };
+  });
+
   function nextJobs(job) {
     if (job === 'Novice') return { level: 15, list: ['Fighter', 'Scout', 'Acolyte', 'Mage'] };
     const list = Object.keys(ADVANCED).filter(name => ADVANCED[name][0] === job);
@@ -3601,6 +3978,61 @@ const bonus = (c, slot, key) => {
     return null;
   }
   const jobOf = c => JOBS[c.job] || { main: 'str', reach: 40, skills: [] };
+  const SKILL_ICONS = {
+    'Quick Slash': '⚔️',
+    'First Aid': '🩹',
+    'Focus Stance': '🎯',
+    'Power Strike': '💥',
+    'Whirlwind': '🌪️',
+    'War Cry': '📣',
+    'Iron Cleave': '🗡️',
+    'Twin Shot': '🏹',
+    'Arrow Rain': '🌧️',
+    'Swift Step': '💨',
+    'Volley Burst': '🎯',
+    'Heal': '💚',
+    'Holy Fist': '✊',
+    'Blessing': '✨',
+    'Smite Light': '🔆',
+    'Fire Bolt': '🔥',
+    'Frost Nova': '❄️',
+    'Mana Shield': '🛡️',
+    'Arcane Surge': '🔮',
+    'Shield Wall': '🧱',
+    'Blade Dance': '⚔️',
+    'Piercing Arrow': '💘',
+    'Shadow Step': '🌑',
+    'Sanctuary': '⛪',
+    'Thunder Palm': '⚡',
+    'Meteor': '☄️',
+    'Curse Field': '🟣',
+    'Aegis Bastion': '🔰',
+    'Tempest Slash': '🌊',
+    'Gale Piercer': '🌪️',
+    'Void Mirage': '🌀',
+    'Celestial Hymn': '🎶',
+    'Heavenly Bolt': '🌩️',
+    'Cataclysm Orb': '☄️',
+    'Astral Rift': '🌌',
+  };
+  function skillAssetUrl(skill) {
+    if (!skill || !skill.name) return '';
+    const base = typeof cleanAssetBase === 'function' ? cleanAssetBase() : '';
+    if (!base) return '';
+    const slug = String(skill.name).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    return `${base}/skill_${slug}.png`;
+  }
+
+  function skillIcon(skill) {
+    if (!skill) return '✨';
+    if (skill.icon) return skill.icon;
+    if (SKILL_ICONS[skill.name]) return SKILL_ICONS[skill.name];
+    if (skill.type === 'heal') return '💚';
+    if (skill.type === 'buff') return '✨';
+    if (skill.type === 'area') return '💥';
+    return '⚔️';
+  }
+
   const maxMp = c => 30 + c.int * 5 + c.level * 3;
   function activeBuffList(key, now = performance.now()) {
     const raw = Game && Game.buffs && Game.buffs[key];
@@ -3706,15 +4138,64 @@ const bonus = (c, slot, key) => {
       const b = $('skills') && $('skills').children[i];
       if (!b) return;
       const wait = Math.ceil(((Game.cooldowns[i] || 0) - now) / 1000);
-      const text = `${i + 1}. ${s.name} ${wait > 0 ? '(' + wait + ')' : s.mp + 'MP'}`;
-      if (b.textContent !== text) b.textContent = text;
+      const ic = skillIcon(s);
+      const label = `${i + 1}. ${s.name} ${wait > 0 ? '(' + wait + ')' : s.mp + 'MP'}`;
+      const imgUrl = skillAssetUrl(s);
+      if (imgUrl) {
+        b.style.display = 'inline-flex';
+        b.style.alignItems = 'center';
+        b.style.gap = '6px';
+        let img = b.querySelector('img.skill-btn-img');
+        if (!img) {
+          img = document.createElement('img');
+          img.className = 'skill-btn-img';
+          img.alt = s.name;
+          img.width = 20;
+          img.height = 20;
+          img.style.cssText = 'width:20px;height:20px;border-radius:5px;object-fit:cover;flex-shrink:0;';
+          img.onerror = () => { img.remove(); };
+          b.textContent = '';
+          const sp = document.createElement('span');
+          sp.className = 'skill-btn-label';
+          b.append(img, sp);
+        }
+        if (img.getAttribute('src') !== imgUrl) img.setAttribute('src', imgUrl);
+        const spEl = b.querySelector('span.skill-btn-label');
+        if (spEl && spEl.textContent !== label) spEl.textContent = label;
+      } else {
+        const text = `${ic} ${label}`;
+        if (b.textContent !== text) b.textContent = text;
+      }
       b.disabled = wait > 0;
     });
   }
 
   function buildSkillBar() {
     const c = Game.c;
-    $('skills').replaceChildren(...jobOf(c).skills.map((s, i) => itemButton('', () => useSkill(i))));
+    $('skills').replaceChildren(...jobOf(c).skills.map((s, i) => {
+      const btn = itemButton('', () => useSkill(i));
+      const imgUrl = typeof skillAssetUrl === 'function' ? skillAssetUrl(s) : '';
+      if (imgUrl) {
+        btn.style.display = 'inline-flex';
+        btn.style.alignItems = 'center';
+        btn.style.gap = '6px';
+        const img = document.createElement('img');
+        img.className = 'skill-btn-img';
+        img.alt = s.name;
+        img.width = 20;
+        img.height = 20;
+        img.style.cssText = 'width:20px;height:20px;border-radius:5px;object-fit:cover;flex-shrink:0;';
+        img.onerror = () => { img.remove(); };
+        const sp = document.createElement('span');
+        sp.className = 'skill-btn-label';
+        sp.textContent = `${i + 1}. ${s.name} ${s.mp}MP`;
+        btn.append(img, sp);
+        img.setAttribute('src', imgUrl);
+      } else {
+        btn.textContent = `${typeof skillIcon === 'function' ? skillIcon(s) : '⚔️'} ${i + 1}. ${s.name} ${s.mp}MP`;
+      }
+      return btn;
+    }));
     $('jobs').replaceChildren();
     const next = nextJobs(c.job);
     if (!next) return;
@@ -3764,8 +4245,8 @@ const bonus = (c, slot, key) => {
 
   document.addEventListener('keydown', e => {
     if (!Game.running || e.repeat || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-    const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
-    const numIdx = ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'].indexOf(e.code);
+    const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
+    const numIdx = ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4', 'Numpad5'].indexOf(e.code);
     const slot = idx >= 0 ? idx : numIdx;
     if (slot >= 0) useSkill(slot);
   });
@@ -4158,6 +4639,119 @@ let activeSideTab = 'char';
     updateUI();
   }
 
+  function buildSkillPips(curLv, maxLv) {
+    const wrap = document.createElement('span');
+    wrap.className = 'tree-pips';
+    for (let i = 1; i <= maxLv; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'tree-pip' + (i <= curLv ? ' filled' : '');
+      wrap.append(dot);
+    }
+    return wrap;
+  }
+
+function claimDailyQuestReward() {
+    const c = Game.c;
+    if (!c || typeof DAILY_QUEST_DEFS === 'undefined') return;
+    const dq = DAILY_QUEST_DEFS[0];
+    const dKey = typeof todayDateKey_ === 'function' ? todayDateKey_() : '';
+    c.progStats = c.progStats || { kills: 0, dailyKills: 0, dailyDate: dKey };
+    if (c.progStats.dailyDate !== dKey) {
+      c.progStats.dailyDate = dKey;
+      c.progStats.dailyKills = 0;
+      c.dailyClaimed = false;
+    }
+    if (c.dailyClaimed) {
+      if ($('message')) $('message').textContent = 'รับรางวัลภารกิจประจำวันของวันนี้ไปแล้ว';
+      return;
+    }
+    if ((c.progStats.dailyKills || 0) < dq.goal) {
+      if ($('message')) $('message').textContent = `ปราบมอนสเตอร์ให้ครบ ${dq.goal} ตัวก่อน (${c.progStats.dailyKills || 0}/${dq.goal})`;
+      return;
+    }
+    c.dailyClaimed = true;
+    c.gold = (Number(c.gold) || 0) + dq.gold;
+    c.items.sppotion = (Number(c.items.sppotion) || 0) + dq.sppotion;
+    Game.dirty = true;
+    sfx('coin');
+    if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+    if ($('message')) $('message').textContent = `🎁 รับรางวัลประจำวัน +${dq.gold} G และ ยาฟื้นฟู SP ×${dq.sppotion}!`;
+    updateUI();
+  }
+
+  function claimAchievementReward(achId) {
+    const c = Game.c;
+    if (!c || typeof ACHIEVEMENT_DEFS === 'undefined') return;
+    const ach = ACHIEVEMENT_DEFS.find(a => a.id === achId);
+    if (!ach) return;
+    c.claimedAchievements = Array.isArray(c.claimedAchievements) ? c.claimedAchievements : [];
+    const totalK = Number((c.progStats && c.progStats.kills) || 0);
+    if (totalK < ach.reqKills) {
+      if ($('message')) $('message').textContent = `ยังไม่ถึงเงื่อนไข (${totalK}/${ach.reqKills} ตัว)`;
+      return;
+    }
+    if (c.claimedAchievements.includes(ach.id)) return;
+    c.claimedAchievements.push(ach.id);
+    c.gold = (Number(c.gold) || 0) + ach.rewardGold;
+    if (ach.titleId) c.titleId = ach.titleId;
+    Game.dirty = true;
+    sfx('levelup');
+    if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+    if ($('message')) $('message').textContent = `🏆 ปลดล็อกความสำเร็จ "${ach.name}" (+${ach.rewardGold} G)!`;
+    updateUI();
+  }
+
+  function renderEndgameQuestsAndAchievements(c) {
+    const box = document.createElement('div');
+    box.className = 'prog-box';
+    const dKey = typeof todayDateKey_ === 'function' ? todayDateKey_() : '';
+    const stats = c.progStats && c.progStats.dailyDate === dKey
+      ? c.progStats
+      : { kills: Number((c.progStats && c.progStats.kills) || 0), dailyKills: 0, dailyDate: dKey };
+    const claimedList = Array.isArray(c.claimedAchievements) ? c.claimedAchievements : [];
+
+    const h = document.createElement('h4');
+    h.innerHTML = `<span>🏆 ภารกิจประจำวัน & ความสำเร็จ</span><small style="color:#475569;font-family:'Sarabun',sans-serif;">ปราบแล้ว ${stats.kills || 0} ตัว</small>`;
+    box.append(h);
+
+    if (typeof DAILY_QUEST_DEFS !== 'undefined' && DAILY_QUEST_DEFS[0]) {
+      const dq = DAILY_QUEST_DEFS[0];
+      const curK = Math.min(dq.goal, Number(stats.dailyKills) || 0);
+      const canClaim = !c.dailyClaimed && (Number(stats.dailyKills) || 0) >= dq.goal;
+      const row = document.createElement('div');
+      row.className = 'passive-chip' + (c.dailyClaimed ? ' is-on' : '');
+      row.innerHTML = `<div><strong>${dq.name}</strong> (${curK}/${dq.goal})<br><span style="color:#475569;">รางวัล: +${dq.gold} G · ยา SP ×${dq.sppotion}</span></div>`;
+      const btn = itemButton(
+        c.dailyClaimed ? 'รับแล้ว' : (canClaim ? 'รับรางวัล' : `${curK}/${dq.goal}`),
+        claimDailyQuestReward,
+        canClaim ? '' : 'secondary'
+      );
+      btn.disabled = !canClaim;
+      row.append(btn);
+      box.append(row);
+    }
+
+    if (typeof ACHIEVEMENT_DEFS !== 'undefined') {
+      ACHIEVEMENT_DEFS.forEach(ach => {
+        const isClaimed = claimedList.includes(ach.id);
+        const canClaim = !isClaimed && (Number(stats.kills) || 0) >= ach.reqKills;
+        const r = document.createElement('div');
+        r.className = 'passive-chip' + (isClaimed ? ' is-on' : '');
+        r.innerHTML = `<div><strong>${ach.name}</strong> <small style="color:#64748b;">(${ach.reqKills} ตัว)</small><br><span style="color:#475569;">${ach.desc} · +${ach.rewardGold} G</span></div>`;
+        const b = itemButton(
+          isClaimed ? 'สำเร็จแล้ว' : (canClaim ? 'รับโบนัส' : 'ยังไม่ถึง'),
+          () => claimAchievementReward(ach.id),
+          canClaim ? '' : 'secondary'
+        );
+        b.disabled = !canClaim;
+        r.append(b);
+        box.append(r);
+      });
+    }
+
+    return box;
+  }
+
   function renderCharacterProgressionBox() {
     const box = $('charProgressionBox');
     const c = Game.c;
@@ -4170,18 +4764,26 @@ let activeSideTab = 'char';
     const statBox = document.createElement('div');
     statBox.className = 'prog-box';
     const sh = document.createElement('h4');
-    sh.innerHTML = '<span>⚖️ Stat Reset & Preset</span><button class="mini secondary" type="button" onclick="applyStatReset()">🔄 รีเซ็ตสเตตัส</button>';
+    const sTitle = document.createElement('span');
+    sTitle.textContent = '⚖️ Stat Reset & Preset';
+    const resetBtn = itemButton('🔄 รีเซ็ตสเตตัส', () => applyStatReset(), 'secondary');
+    sh.append(sTitle, resetBtn);
     statBox.append(sh);
 
     const presetRow = document.createElement('div');
     presetRow.className = 'prog-row-btns';
     [1, 2].forEach(slot => {
+      const grp = document.createElement('div');
+      grp.className = 'preset-slot-group';
       const saved = c.statPresets[slot];
-      const lblLoad = saved ? `ใช้ Preset ${slot} (${saved.str}/${saved.sta}/${saved.dex}/${saved.int})` : `Preset ${slot} (ว่าง)`;
-      presetRow.append(
-        itemButton(lblLoad, () => loadStatPreset(slot), saved ? '' : 'secondary'),
-        itemButton(`เซฟ P${slot}`, () => saveStatPreset(slot), 'secondary')
-      );
+      const lblLoad = saved
+        ? `P${slot}: ${saved.str}/${saved.sta}/${saved.dex}/${saved.int}`
+        : `P${slot}: ว่าง`;
+      const applyBtn = itemButton(lblLoad, () => loadStatPreset(slot), saved ? '' : 'secondary');
+      applyBtn.disabled = !saved;
+      const saveBtn = itemButton('บันทึก', () => saveStatPreset(slot), 'secondary');
+      grp.append(applyBtn, saveBtn);
+      presetRow.append(grp);
     });
     statBox.append(presetRow);
     frag.append(statBox);
@@ -4193,33 +4795,55 @@ let activeSideTab = 'char';
       const treeBox = document.createElement('div');
       treeBox.className = 'prog-box';
       const th = document.createElement('h4');
-      th.innerHTML = `<span>🌳 Skill Tree (Tank / DPS) · แต้มคงเหลือ: <b>${spAvail}</b></span><button class="mini secondary" type="button" onclick="resetSkillTreePoints()">รีเซ็ตทรี</button>`;
+      const tLeft = document.createElement('div');
+      tLeft.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+      const tLabel = document.createElement('span');
+      tLabel.textContent = '🌳 Skill Tree';
+      const ptsBadge = document.createElement('span');
+      ptsBadge.className = 'sp-pts-badge' + (spAvail > 0 ? ' has-pts' : '');
+      ptsBadge.textContent = `แต้มว่าง: ${spAvail}`;
+      tLeft.append(tLabel, ptsBadge);
+
+      const resetTreeBtn = itemButton('รีเซ็ตทรี', () => resetSkillTreePoints(), 'secondary');
+      th.append(tLeft, resetTreeBtn);
       treeBox.append(th);
 
       const grid = document.createElement('div');
       grid.className = 'tree-branch-grid';
       [
-        ['tank', '🛡️ สาย Tank'],
-        ['dps',  '⚔️ สาย DPS']
-      ].forEach(([brKey, brLabel]) => {
+        ['tank', '🛡️ สาย Tank', 'branch-tank'],
+        ['dps',  '⚔️ สาย DPS',  'branch-dps']
+      ].forEach(([brKey, brLabel, brClass]) => {
         const col = document.createElement('div');
-        col.className = 'tree-col';
+        col.className = 'tree-col ' + brClass;
         const brPts = (tree[brKey] || []).reduce((s, n) => s + Number(c.skillTree[n.id] || 0), 0);
         const colTitle = document.createElement('div');
         colTitle.className = 'tree-col-title';
-        colTitle.textContent = `${brLabel} (${brPts} แต้ม)`;
+        colTitle.innerHTML = `<span>${brLabel}</span><span>${brPts} pt</span>`;
         col.append(colTitle);
 
         (tree[brKey] || []).forEach(node => {
           const lv = Number(c.skillTree[node.id] || 0);
+          const isMax = lv >= node.maxLv;
           const lockedReq = brPts < (node.reqBranchPts || 0);
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'tree-node-btn';
-          btn.disabled = spAvail < 1 || lv >= node.maxLv || lockedReq;
+          btn.className = 'tree-node-btn' + (isMax ? ' maxed-node' : (lv > 0 ? ' active-node' : ''));
+          btn.disabled = spAvail < 1 || isMax || lockedReq;
           btn.onclick = () => upgradeSkillTreeNode(node.id);
-          const reqTxt = lockedReq ? ` · ต้องมีแต้มสาย ${node.reqBranchPts}` : '';
-          btn.innerHTML = `<strong>${node.name} Lv.${lv}/${node.maxLv}</strong><br><span style="color:#475569;">${node.desc(Math.max(1, lv))}${reqTxt}</span>`;
+
+          const topLine = document.createElement('div');
+          topLine.className = 'tree-node-top';
+          const nName = document.createElement('span');
+          nName.textContent = `${node.name} +${lv}`;
+          topLine.append(nName, buildSkillPips(lv, node.maxLv));
+
+          const descLine = document.createElement('div');
+          descLine.style.cssText = 'color:#475569;margin-top:2px;';
+          const reqTxt = lockedReq ? ` (ต้องมีแต้มสาย ${node.reqBranchPts})` : '';
+          descLine.textContent = `${node.desc(Math.max(1, lv))}${reqTxt}`;
+
+          btn.append(topLine, descLine);
           col.append(btn);
         });
         grid.append(col);
@@ -4238,7 +4862,7 @@ let activeSideTab = 'char';
         const unlocked = (c.level || 1) >= ps.reqLv;
         const active = c.passives.includes(ps.id) && unlocked;
         const row = document.createElement('div');
-        row.className = 'passive-chip';
+        row.className = 'passive-chip' + (active ? ' is-on' : '');
         row.innerHTML = `<div><strong>${ps.name}</strong> <small style="color:#64748b;">(Lv.${ps.reqLv}+)</small><br><span style="color:#475569;">${ps.desc}</span></div>`;
         const btn = itemButton(
           !unlocked ? `Lv.${ps.reqLv}` : (active ? 'เปิดอยู่' : 'ปิดอยู่'),
@@ -4283,15 +4907,27 @@ let activeSideTab = 'char';
       frag.append(psBox);
     }
 
+    frag.append(renderEndgameQuestsAndAchievements(c));
     box.replaceChildren(frag);
   }
 </script>
 
 <script>
-  document.addEventListener('keydown', e => {
-    if (!Game.running || e.repeat || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-    if (e.code === 'Digit5' || e.code === 'Numpad5') useSkill(4);
-  });
+  window.ASSET_FILES = (typeof ASSET_FILES === 'object' && ASSET_FILES) ? ASSET_FILES : (window.ASSET_FILES || {});
+if (typeof window.LOCAL_UPGRADE_RULES === 'undefined') {
+    window.LOCAL_UPGRADE_RULES = {
+      1:  { gold: 80,   mats: { jelly: 2 },              rate: 1.00 },
+      2:  { gold: 150,  mats: { jelly: 4 },              rate: 1.00 },
+      3:  { gold: 260,  mats: { jelly: 5, spore: 2 },    rate: 1.00 },
+      4:  { gold: 400,  mats: { spore: 4 },              rate: 0.90 },
+      5:  { gold: 600,  mats: { spore: 6, stone: 2 },    rate: 0.80 },
+      6:  { gold: 900,  mats: { spore: 8, stone: 4 },    rate: 0.70 },
+      7:  { gold: 1300, mats: { stone: 6 },              rate: 0.60 },
+      8:  { gold: 1900, mats: { stone: 9 },              rate: 0.45 },
+      9:  { gold: 2700, mats: { stone: 12 },             rate: 0.35 },
+      10: { gold: 3800, mats: { stone: 16, spore: 10 },  rate: 0.25 }
+    };
+  }
 
   const DEMO_STORAGE_KEY = 'skyfarer_bypass_char_v1';
   const DEMO_QUESTS = [
@@ -4303,28 +4939,25 @@ let activeSideTab = 'char';
   ];
 
   const FALLBACK_LOCAL_ITEMS = {
-    potion:  { name: 'ยาฟื้นพลัง',  buy: 20,  sell: 0,   heal: 60 },
-    wsword:  { name: 'ดาบไม้',      buy: 100, sell: 30,  slot: 'weapon', atk: 5,  req: 1, loot: true },
-    isword:  { name: 'ดาบเหล็ก',    buy: 500, sell: 150, slot: 'weapon', atk: 12, req: 5, loot: true },
-    larmor:  { name: 'เกราะหนัง',   buy: 150, sell: 45,  slot: 'armor',  def: 3,  req: 1, loot: true },
-    iarmor:  { name: 'เกราะเหล็ก',  buy: 700, sell: 210, slot: 'armor',  def: 8,  req: 8, loot: true },
-    jelly:   { name: 'เจลนุ่ม',     buy: 0,   sell: 2,   loot: true },
-    spore:   { name: 'สปอร์เห็ด',   buy: 0,   sell: 5,   loot: true },
-    stone:   { name: 'แกนหิน',      buy: 0,   sell: 12,  loot: true },
-    wood: { name: 'ไม้เนื้อแข็ง', buy: 0,   sell: 3,   loot: true },
-    ore: { name: 'แร่เหล็ก', buy: 0,   sell: 10,  loot: true },
-    herb: { name: 'สมุนไพร', buy: 0,   sell: 6,   loot: true },
-    fish: { name: 'ปลาสด', buy: 0,   sell: 8,   loot: true },
-    rk_blade: { name: 'ดาบราชาหิน', buy: 0, sell: 400,  slot: 'weapon', atk: 20, req: 10, loot: true, boss: true, set: 'rockking' },
-    rk_plate: { name: 'เกราะราชาหิน', buy: 0, sell: 380,  slot: 'armor',  def: 12, req: 10, loot: true, boss: true, set: 'rockking' },
-    ew_blade: { name: 'ดาบผู้พิทักษ์เพลิง', buy: 0, sell: 900,  slot: 'weapon', atk: 36, req: 18, loot: true, boss: true, set: 'emberwarden' },
-    ew_plate: { name: 'เกราะผู้พิทักษ์เพลิง', buy: 0, sell: 850,  slot: 'armor',  def: 22, req: 18, loot: true, boss: true, set: 'emberwarden' },
-    tw_blade: { name: 'ดาบมังกรพายุ', buy: 0, sell: 2400, slot: 'weapon', atk: 85, req: 45, loot: true, boss: true, set: 'tempest' },
-    tw_plate: { name: 'เกราะมังกรพายุ', buy: 0, sell: 2200, slot: 'armor',  def: 48, req: 45, loot: true, boss: true, set: 'tempest' }
+    potion:   { id: 'potion',   name: 'ยาฟื้นพลัง',  type: 'use', buy: 20, sell: 0,  heal: 60 },
+    sppotion: { id: 'sppotion', name: 'ยาฟื้นฟู SP', type: 'use', buy: 35, sell: 14, sp: 70, mpRestore: 70 },
+    wsword:   { id: 'wsword',   name: 'ดาบไม้',      slot: 'weapon', atk: 5,  req: 1, buy: 100, sell: 30,  loot: true },
+    isword:   { id: 'isword',   name: 'ดาบเหล็ก',    slot: 'weapon', atk: 12, req: 5, buy: 500, sell: 150, loot: true },
+    larmor:   { id: 'larmor',   name: 'เกราะหนัง',   slot: 'armor',  def: 3,  req: 1, buy: 150, sell: 45,  loot: true },
+    iarmor:   { id: 'iarmor',   name: 'เกราะเหล็ก',  slot: 'armor',  def: 8,  req: 8, buy: 700, sell: 210, loot: true },
+    jelly:    { id: 'jelly',    name: 'เจลนุ่ม',     type: 'mat', buy: 0, sell: 2,  loot: true },
+    spore:    { id: 'spore',    name: 'สปอร์เห็ด',   type: 'mat', buy: 0, sell: 5,  loot: true },
+    stone:    { id: 'stone',    name: 'แกนหิน',      type: 'mat', buy: 0, sell: 12, loot: true }
   };
 
   function getItemCatalog() {
     return (typeof LOCAL_ITEMS === 'object' && LOCAL_ITEMS) ? LOCAL_ITEMS : FALLBACK_LOCAL_ITEMS;
+  }
+
+  function getActiveUpgradeRules() {
+    return (typeof LOCAL_UPGRADE_RULES === 'object' && LOCAL_UPGRADE_RULES)
+      ? LOCAL_UPGRADE_RULES
+      : window.LOCAL_UPGRADE_RULES;
   }
 
   function normalizeCharacterObj(raw) {
@@ -4340,18 +4973,18 @@ let activeSideTab = 'char';
       statPoint: 0,
       gold: 100,
       map: 'town',
-      items: { potion: 3 },
+      items: { potion: 3, sppotion: 2 },
       equip: {},
       upgrades: {},
       quest: { index: 0, progress: 0 }
     }, raw || {});
     c.itemDefs = Object.assign({}, getItemCatalog(), c.itemDefs || {});
-    c.upgradeRules = c.upgradeRules || LOCAL_UPGRADE_RULES;
+    c.upgradeRules = c.upgradeRules || getActiveUpgradeRules();
     c.quests = Array.isArray(c.quests) && c.quests.length ? c.quests : DEMO_QUESTS;
     c.quest = c.quest && typeof c.quest.index === 'number'
       ? { index: Math.min(c.quests.length - 1, Math.max(0, c.quest.index)), progress: Math.max(0, c.quest.progress || 0) }
       : { index: 0, progress: 0 };
-    c.items = c.items || { potion: 3 };
+    c.items = c.items || { potion: 3, sppotion: 2 };
     c.equip = c.equip || {};
     c.upgrades = c.upgrades && typeof c.upgrades === 'object' ? c.upgrades : {};
     const pSrc = (raw && raw.progression && typeof raw.progression === 'object') ? raw.progression : {};
@@ -4360,6 +4993,11 @@ let activeSideTab = 'char';
     c.titleId = pSrc.titleId || c.titleId || 'novice_t';
     c.traitId = pSrc.traitId || c.traitId || 'balanced';
     c.statPresets = Object.assign({}, pSrc.statPresets || c.statPresets || {});
+    c.progStats = Object.assign({ kills: 0, dailyKills: 0, dailyDate: '' }, pSrc.progStats || c.progStats || {});
+    c.dailyClaimed = Boolean(typeof pSrc.dailyClaimed !== 'undefined' ? pSrc.dailyClaimed : c.dailyClaimed);
+    c.claimedAchievements = Array.isArray(pSrc.claimedAchievements)
+      ? pSrc.claimedAchievements.slice()
+      : (Array.isArray(c.claimedAchievements) ? c.claimedAchievements.slice() : []);
     return c;
   }
 
@@ -4395,8 +5033,8 @@ let activeSideTab = 'char';
       items: Game.c.items,
       equip: Game.c.equip,
       upgrades: Game.c.upgrades || {},
-      progression: typeof buildProgressionPayload === 'function' ? buildProgressionPayload(Game.c) : null,
-      quest: Game.c.quest
+      quest: Game.c.quest,
+      progression: typeof buildProgressionPayload === 'function' ? buildProgressionPayload(Game.c) : null
     };
   }
 
@@ -4454,7 +5092,7 @@ let activeSideTab = 'char';
       renderServerAccountPane();
       refreshChat(true);
       refreshRanking();
-      if ($('message')) $('message').textContent = `☁️ ${sourceLabel}: โหลดตัวละคร "${res.character.name}" พร้อมข้อมูลตีบวกจากเซิร์ฟเวอร์สำเร็จ!`;
+      if ($('message')) $('message').textContent = `☁️ ${sourceLabel}: โหลดตัวละคร "${res.character.name}" สำเร็จ!`;
     } else {
       pendingCreateChar = true;
       syncConnectionBadge();
@@ -4498,8 +5136,17 @@ let activeSideTab = 'char';
     else runner.login(u, p);
   }
 
+  let isCreatingOnlineChar = false;
   function submitCreateOnlineCharacter() {
-    if (!token || !hasGasServer()) return;
+    if (isCreatingOnlineChar) return;
+    if (!hasGasServer()) {
+      if ($('message')) $('message').textContent = 'โหมดออฟไลน์: กรุณาเปิดผ่านลิงก์ Web App ของ Google Apps Script เพื่อสร้างตัวละครออนไลน์';
+      return;
+    }
+    if (!token) {
+      if ($('message')) $('message').textContent = 'ยังไม่ได้เข้าสู่ระบบเซิร์ฟเวอร์ กรุณาล็อกอินก่อนสร้างตัวละครออนไลน์';
+      return;
+    }
     const nameInput = $('newCharName');
     const syncCheck = $('syncLocalProgressChk');
     const charName = (nameInput && nameInput.value || '').trim();
@@ -4507,19 +5154,22 @@ let activeSideTab = 'char';
       $('message').textContent = 'กรุณาตั้งชื่อตัวละคร (3-16 ตัวอักษร)';
       return;
     }
+    isCreatingOnlineChar = true;
     const snapshot = (syncCheck && syncCheck.checked) ? buildLocalSnapshot() : null;
-    $('message').textContent = 'กำลังสร้างตัวละครบนเซิร์ฟเวอร์…';
+    if ($('message')) $('message').textContent = 'กำลังสร้างตัวละครบนเซิร์ฟเวอร์…';
     google.script.run
       .withSuccessHandler(created => {
+        isCreatingOnlineChar = false;
         pendingCreateChar = false;
         Game.start(normalizeCharacterObj(created));
         syncConnectionBadge();
         renderServerAccountPane();
         refreshRanking();
-        $('message').textContent = `🎉 สร้างตัวละครออนไลน์ "${created.name}" เรียบร้อย! (นำเข้าเฉพาะความคืบหน้าช่วงเริ่มต้น ระดับตีบวกให้ตีบวกใหม่กับช่างตีเหล็ก)`;
+        if ($('message')) $('message').textContent = `🎉 สร้างตัวละครออนไลน์ "${created.name}" เรียบร้อย!`;
       })
       .withFailureHandler(err => {
-        $('message').textContent = err && err.message ? err.message.replace(/^Error: /, '') : String(err);
+        isCreatingOnlineChar = false;
+        if ($('message')) $('message').textContent = err && err.message ? err.message.replace(/^Error: /, '') : String(err);
       })
       .createCharacter(token, charName, snapshot);
   }
@@ -4547,7 +5197,7 @@ let activeSideTab = 'char';
         <h3>☁️ เชื่อมต่อเซิร์ฟเวอร์ออนไลน์แล้ว</h3>
         <p class="account-desc">
           ตัวละคร <strong>${Game.c ? Game.c.name : '-'}</strong> (${Game.c ? Game.c.job : '-'} Lv.${Game.c ? Game.c.level : 1})
-          กำลังซิงก์ข้อมูลกับ <strong>Google Sheets</strong> อัตโนมัติ รองรับระบบตีบวกอุปกรณ์ (+1~+10), แชทสด, อันดับผู้เล่น และอาชีพขั้น 2 ครบวงจร
+          กำลังซิงก์ข้อมูลกับ <strong>Google Sheets</strong> อัตโนมัติ
         </p>
         <div class="form-row">
           <button class="mini primary-blue" type="button" onclick="manualSave()">💾 บันทึกขึ้น Cloud ทันที</button>
@@ -4567,7 +5217,7 @@ let activeSideTab = 'char';
           <input id="newCharName" maxlength="16" placeholder="ตั้งชื่อตัวละคร เช่น SkyHero" value="${Game.c && Game.c.name !== 'Skyfarer' ? Game.c.name : ''}">
           <label class="check-line">
             <input id="syncLocalProgressChk" type="checkbox" checked>
-            <span>ซิงก์ความคืบหน้าช่วงเริ่มต้นขึ้นเซิร์ฟเวอร์ (สูงสุด Lv.10, 500G, ไม่รวมระดับตีบวก) · ตอนนี้: ${localDesc}</span>
+            <span>ซิงก์ความคืบหน้าช่วงเริ่มต้นขึ้นเซิร์ฟเวอร์ · ตอนนี้: ${localDesc}</span>
           </label>
           <div class="form-row">
             <button class="mini primary-blue" type="button" onclick="submitCreateOnlineCharacter()">🚀 สร้างตัวละครและเริ่มออนไลน์</button>
@@ -4581,8 +5231,7 @@ let activeSideTab = 'char';
     box.innerHTML = `
       <h3>☁️ เข้าสู่ระบบ / สมัครบัญชีออนไลน์ (Multiplayer)</h3>
       <p class="account-desc">
-        ตอนนี้คุณสามารถเล่นและตีบวกแบบออฟไลน์ได้ทันที แต่หากต้องการ <strong>เซฟระดับตีบวกและตัวละครลง Google Sheets ข้ามอุปกรณ์, พิมพ์แชทคุยกับผู้เล่นอื่น และขึ้นบอร์ดอันดับสูงสุด</strong>
-        สามารถล็อกอินหรือสมัครบัญชีใหม่ได้ด้านล่าง
+        เล่นและตีบวกแบบออฟไลน์ได้ทันที หรือล็อกอิน/สมัครบัญชีเพื่อ <strong>เซฟลง Google Sheets ข้ามอุปกรณ์, พิมพ์แชท และขึ้นบอร์ดอันดับสูงสุด</strong>
       </p>
       <div class="form-grid">
         <div class="form-row">

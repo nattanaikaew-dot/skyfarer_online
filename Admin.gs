@@ -35,6 +35,7 @@ function onOpen() {
       .createMenu('🛡️ Skyfarer Admin')
       .addItem('🔧 ตรวจและซ่อมโครงสร้างชีต (setup)', 'adminSyncSheetsAndAudit')
       .addItem('🧹 ล้างแคชอันดับและแชท (Cache)', 'adminClearChatCache')
+      .addItem('🔑 รีเซ็ตรหัสผ่านผู้ใช้ (adminResetUserPassword)', 'adminResetUserPasswordPrompt')
       .addItem('📋 แสดงสรุปรายชื่อผู้เล่นใน Log', 'adminListCharactersSummary')
       .addToUi();
   } catch (e) {
@@ -169,4 +170,93 @@ function adminListCharactersSummary() {
   });
   Logger.log('Characters (%s): %s', summary.length, JSON.stringify(summary));
   return summary;
+}
+
+
+/**
+ * รีเซ็ตรหัสผ่านของผู้ใช้ตาม username (รองรับทั้งแบบเก็บ password ตรงๆ และ passwordHash/password_hash)
+ * สามารถเรียกจาก Apps Script Editor โดยตรง เช่น:
+ *   adminResetUserPassword('copter3', '123456')
+ */
+function adminResetUserPassword(username, newPassword) {
+  const cleanU = String(username || '').trim().toLowerCase();
+  if (!/^[a-z][a-z0-9_]{2,15}$/.test(cleanU)) {
+    throw new Error('ชื่อผู้ใช้ไม่ถูกต้อง (ต้องยาว 3-16 ตัว ขึ้นต้นด้วย a-z ใช้ได้ a-z 0-9 _)');
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 64) {
+    throw new Error('รหัสผ่านใหม่ต้องยาว 6-64 ตัวอักษร');
+  }
+
+  return withLock_(function () {
+    if (typeof setup === 'function') setup();
+    const sheet = getSheet_('Users');
+    const lastRow = sheet.getLastRow();
+    const lastCol = Math.max(1, sheet.getLastColumn());
+    if (lastRow < 2) throw new Error('ไม่พบข้อมูลผู้ใช้ในชีต Users');
+
+    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    const userColIdx = headers.indexOf('username');
+    if (userColIdx < 0) throw new Error('ไม่พบคอลัมน์ username ในชีต Users');
+
+    let targetRow = -1;
+    for (let r = 2; r <= lastRow; r++) {
+      const val = String(sheet.getRange(r, userColIdx + 1).getValue() || '').trim().toLowerCase();
+      if (val === cleanU) {
+        targetRow = r;
+        break;
+      }
+    }
+    if (targetRow < 0) throw new Error('ไม่พบชื่อผู้ใช้: ' + cleanU);
+
+    // อัปเดตคอลัมน์ที่เก็บรหัสผ่านทุกคอลัมน์ที่มีอยู่ (password, passwordHash, password_hash) ให้ตรงกัน
+    const passCols = ['password', 'passwordHash', 'password_hash']
+      .map(function (colName) { return headers.indexOf(colName); })
+      .filter(function (idx) { return idx >= 0; });
+
+    if (passCols.length === 0) {
+      const appendCol = lastCol + 1;
+      sheet.getRange(1, appendCol).setValue('password');
+      sheet.getRange(targetRow, appendCol).setValue(newPassword);
+    } else {
+      passCols.forEach(function (idx) {
+        sheet.getRange(targetRow, idx + 1).setValue(newPassword);
+      });
+    }
+
+    // เคลียร์ค่า salt เก่าหากมีคอลัมน์ salt เพื่อป้องกันความสับสน
+    const saltIdx = headers.indexOf('salt');
+    if (saltIdx >= 0) {
+      sheet.getRange(targetRow, saltIdx + 1).setValue('');
+    }
+
+    // ล้างแคชกันล็อกอินผิดพลาดของบัญชีนี้
+    CacheService.getScriptCache().remove('fail_' + cleanU);
+    appendAdminLog_('RESET_PASSWORD', cleanU, 'Reset password for user ' + cleanU);
+    Logger.log('Reset password OK for user: %s', cleanU);
+    return { ok: true, username: cleanU, updatedColumns: passCols.length || 1 };
+  });
+}
+
+/** เปิดกล่องโต้ตอบจากเมนูชีตให้แอดมินกรอก username และรหัสผ่านใหม่ */
+function adminResetUserPasswordPrompt() {
+  try {
+    const ui = SpreadsheetApp.getUi();
+    const uResp = ui.prompt('รีเซ็ตรหัสผ่านผู้ใช้', 'กรอก username ที่ต้องการรีเซ็ต (เช่น copter3):', ui.ButtonSet.OK_CANCEL);
+    if (uResp.getSelectedButton() !== ui.Button.OK) return;
+    const uname = String(uResp.getResponseText() || '').trim();
+    if (!uname) return;
+
+    const pResp = ui.prompt('ตั้งรหัสผ่านใหม่', 'กรอกรหัสผ่านใหม่สำหรับ ' + uname + ' (6-64 ตัวอักษร):', ui.ButtonSet.OK_CANCEL);
+    if (pResp.getSelectedButton() !== ui.Button.OK) return;
+    const newPass = String(pResp.getResponseText() || '');
+
+    const res = adminResetUserPassword(uname, newPass);
+    ui.alert('สำเร็จ', 'รีเซ็ตรหัสผ่านให้บัญชี "' + res.username + '" เรียบร้อยแล้ว', ui.ButtonSet.OK);
+  } catch (err) {
+    try {
+      SpreadsheetApp.getUi().alert('เกิดข้อผิดพลาด', err && err.message ? err.message : String(err), SpreadsheetApp.getUi().ButtonSet.OK);
+    } catch (e) {
+      throw err;
+    }
+  }
 }

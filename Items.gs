@@ -99,7 +99,7 @@ function sanitizeUpgrades_(raw) {
 }
 
 function readInventory_(userId) {
-  const row = readRows_('Inventory').find(function (r) { return r.userId === userId; });
+  const row = readRows_('Inventory').find(function (r) { return String(r.userId || r.user_id || '').trim() === String(userId).trim(); });
   if (!row) return { items: { potion: 3 }, equip: {}, upgrades: {} };
   return {
     items: safeParseObj_(row.itemsJson, { potion: 3 }),
@@ -116,7 +116,7 @@ function ensureInventoryUpgradeHeader_(sheet) {
 function writeInventory_(userId, inv) {
   const sheet = getSheet_('Inventory');
   ensureInventoryUpgradeHeader_(sheet);
-  const index = readRows_('Inventory').findIndex(function (r) { return r.userId === userId; });
+  const index = readRows_('Inventory').findIndex(function (r) { return String(r.userId || r.user_id || '').trim() === String(userId).trim(); });
   const row = index < 0 ? sheet.getLastRow() + 1 : index + 2;
   const cleanUpgrades = sanitizeUpgrades_(inv.upgrades || {});
   sheet.getRange(row, 1, 1, 4).setValues([[
@@ -190,7 +190,7 @@ function craftEquipment(token, itemId) {
   }
   return withLock_(function () {
     const rows = readRows_('Characters');
-    const index = rows.findIndex(function (c) { return c.userId === userId; });
+    const index = rows.findIndex(function (c) { return String(c.userId || c.user_id || '').trim() === String(userId).trim(); });
     if (index < 0) throw new Error('ไม่พบตัวละคร');
 
     const charRow = rows[index];
@@ -252,7 +252,7 @@ function trade(token, action, id, qty) {
   }
   return withLock_(function () {
     const rows = readRows_('Characters');
-    const index = rows.findIndex(function (c) { return c.userId === userId; });
+    const index = rows.findIndex(function (c) { return String(c.userId || c.user_id || '').trim() === String(userId).trim(); });
     if (index < 0) throw new Error('ไม่พบตัวละคร');
     const goldCol = SHEETS.Characters.indexOf('gold') + 1;
     const goldCell = getSheet_('Characters').getRange(index + 2, goldCol);
@@ -302,7 +302,7 @@ function upgradeEquipment(token, id) {
   }
   return withLock_(function () {
     const rows = readRows_('Characters');
-    const index = rows.findIndex(function (c) { return c.userId === userId; });
+    const index = rows.findIndex(function (c) { return String(c.userId || c.user_id || '').trim() === String(userId).trim(); });
     if (index < 0) throw new Error('ไม่พบตัวละคร');
 
     const goldCol = SHEETS.Characters.indexOf('gold') + 1;

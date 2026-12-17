@@ -278,6 +278,8 @@
       mobs: mobsFor(startMap)
     });
     updateMapBadge();
+    initFarmSettingsControls();
+    renderMonsterFilterChips();
 
     $('world').onpointerdown = e => {
       const box = $('world').getBoundingClientRect();
@@ -545,13 +547,58 @@
     return best;
   }
 
+  function initFarmSettingsControls() {
+    const chkPot = $('afPotionOn');
+    const rngPot = $('afPotionPct');
+    const txtPot = $('afPotionPctText');
+    if (chkPot && !chkPot._bound) {
+      chkPot.checked = true;
+      chkPot._bound = true;
+    }
+    if (rngPot && !rngPot._bound) {
+      rngPot._bound = true;
+      const syncPct = () => {
+        if (txtPot) txtPot.textContent = `${rngPot.value}%`;
+      };
+      rngPot.addEventListener('input', syncPct);
+      syncPct();
+    }
+  }
+
   function updateAutoFarm(now) {
     if (!Game.autoFarm || !Game.running || !Game.c) return;
 
-    // 1. กินยาอัตโนมัติเมื่อ HP ต่ำกว่า 55%
-    if (Game.hp < maxHp(Game.c) * 0.55 && (Game.c.items.potion || 0) > 0 && now - (Game.autoPotionAt || 0) > 1500) {
+    // 1. กินยาอัตโนมัติตามค่าที่ตั้งไว้ (ค่าเริ่มต้น 55%)
+    const usePotAuto = $('afPotionOn') ? $('afPotionOn').checked : true;
+    const potPct = ($('afPotionPct') ? Number($('afPotionPct').value) || 55 : 55) / 100;
+    if (usePotAuto && Game.hp < maxHp(Game.c) * potPct && (Game.c.items.potion || 0) > 0 && now - (Game.autoPotionAt || 0) > 1500) {
       Game.autoPotionAt = now;
       usePotion();
+    }
+
+    // 1.5 ตามเป้าหมายเควสอัตโนมัติ (รับรางวัลเมื่อครบ + ย้ายแมพไปล่ามอนเควสถัดไปหากเลเวลไม่ห่างเกิน 5)
+    if ($('afFollowQuest') && $('afFollowQuest').checked && Game.c.quests && Game.c.quest) {
+      const qIdx = Math.max(0, Math.min(Game.c.quests.length - 1, Game.c.quest.index || 0));
+      const qDef = Game.c.quests[qIdx];
+      if (qDef) {
+        if (Game.c.quest.progress >= qDef.goal && !Game.trading && now - (Game.autoClaimAt || 0) > 2500) {
+          Game.autoClaimAt = now;
+          if (typeof claimReward === 'function') claimReward();
+        } else {
+          const qMob = MONSTERS.find(m => m.name === qDef.target);
+          if (qMob && qMob.level <= Game.c.level + 5) {
+            if (Game.map !== qMob.map) {
+              enterMap(qMob.map, 68);
+            }
+            if (!Game.allowedMobs || Game.allowedMobs.size !== 1 || !Game.allowedMobs.has(qDef.target)) {
+              Game.allowedMobs = new Set([qDef.target]);
+              saveAllowedMobs();
+              renderMonsterFilterChips();
+              Game.target = null;
+            }
+          }
+        }
+      }
     }
 
     // 2. ล็อกเป้าหมายมอนสเตอร์อัตโนมัติ

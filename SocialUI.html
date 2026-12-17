@@ -385,6 +385,119 @@
     updateUI();
   }
 
+  function buildSkillPips(curLv, maxLv) {
+    const wrap = document.createElement('span');
+    wrap.className = 'tree-pips';
+    for (let i = 1; i <= maxLv; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'tree-pip' + (i <= curLv ? ' filled' : '');
+      wrap.append(dot);
+    }
+    return wrap;
+  }
+
+function claimDailyQuestReward() {
+    const c = Game.c;
+    if (!c || typeof DAILY_QUEST_DEFS === 'undefined') return;
+    const dq = DAILY_QUEST_DEFS[0];
+    const dKey = typeof todayDateKey_ === 'function' ? todayDateKey_() : '';
+    c.progStats = c.progStats || { kills: 0, dailyKills: 0, dailyDate: dKey };
+    if (c.progStats.dailyDate !== dKey) {
+      c.progStats.dailyDate = dKey;
+      c.progStats.dailyKills = 0;
+      c.dailyClaimed = false;
+    }
+    if (c.dailyClaimed) {
+      if ($('message')) $('message').textContent = 'รับรางวัลภารกิจประจำวันของวันนี้ไปแล้ว';
+      return;
+    }
+    if ((c.progStats.dailyKills || 0) < dq.goal) {
+      if ($('message')) $('message').textContent = `ปราบมอนสเตอร์ให้ครบ ${dq.goal} ตัวก่อน (${c.progStats.dailyKills || 0}/${dq.goal})`;
+      return;
+    }
+    c.dailyClaimed = true;
+    c.gold = (Number(c.gold) || 0) + dq.gold;
+    c.items.sppotion = (Number(c.items.sppotion) || 0) + dq.sppotion;
+    Game.dirty = true;
+    sfx('coin');
+    if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+    if ($('message')) $('message').textContent = `🎁 รับรางวัลประจำวัน +${dq.gold} G และ ยาฟื้นฟู SP ×${dq.sppotion}!`;
+    updateUI();
+  }
+
+  function claimAchievementReward(achId) {
+    const c = Game.c;
+    if (!c || typeof ACHIEVEMENT_DEFS === 'undefined') return;
+    const ach = ACHIEVEMENT_DEFS.find(a => a.id === achId);
+    if (!ach) return;
+    c.claimedAchievements = Array.isArray(c.claimedAchievements) ? c.claimedAchievements : [];
+    const totalK = Number((c.progStats && c.progStats.kills) || 0);
+    if (totalK < ach.reqKills) {
+      if ($('message')) $('message').textContent = `ยังไม่ถึงเงื่อนไข (${totalK}/${ach.reqKills} ตัว)`;
+      return;
+    }
+    if (c.claimedAchievements.includes(ach.id)) return;
+    c.claimedAchievements.push(ach.id);
+    c.gold = (Number(c.gold) || 0) + ach.rewardGold;
+    if (ach.titleId) c.titleId = ach.titleId;
+    Game.dirty = true;
+    sfx('levelup');
+    if (typeof saveBypassLocal === 'function') saveBypassLocal(true);
+    if ($('message')) $('message').textContent = `🏆 ปลดล็อกความสำเร็จ "${ach.name}" (+${ach.rewardGold} G)!`;
+    updateUI();
+  }
+
+  function renderEndgameQuestsAndAchievements(c) {
+    const box = document.createElement('div');
+    box.className = 'prog-box';
+    const dKey = typeof todayDateKey_ === 'function' ? todayDateKey_() : '';
+    const stats = c.progStats && c.progStats.dailyDate === dKey
+      ? c.progStats
+      : { kills: Number((c.progStats && c.progStats.kills) || 0), dailyKills: 0, dailyDate: dKey };
+    const claimedList = Array.isArray(c.claimedAchievements) ? c.claimedAchievements : [];
+
+    const h = document.createElement('h4');
+    h.innerHTML = `<span>🏆 ภารกิจประจำวัน & ความสำเร็จ</span><small style="color:#475569;font-family:'Sarabun',sans-serif;">ปราบแล้ว ${stats.kills || 0} ตัว</small>`;
+    box.append(h);
+
+    if (typeof DAILY_QUEST_DEFS !== 'undefined' && DAILY_QUEST_DEFS[0]) {
+      const dq = DAILY_QUEST_DEFS[0];
+      const curK = Math.min(dq.goal, Number(stats.dailyKills) || 0);
+      const canClaim = !c.dailyClaimed && (Number(stats.dailyKills) || 0) >= dq.goal;
+      const row = document.createElement('div');
+      row.className = 'passive-chip' + (c.dailyClaimed ? ' is-on' : '');
+      row.innerHTML = `<div><strong>${dq.name}</strong> (${curK}/${dq.goal})<br><span style="color:#475569;">รางวัล: +${dq.gold} G · ยา SP ×${dq.sppotion}</span></div>`;
+      const btn = itemButton(
+        c.dailyClaimed ? 'รับแล้ว' : (canClaim ? 'รับรางวัล' : `${curK}/${dq.goal}`),
+        claimDailyQuestReward,
+        canClaim ? '' : 'secondary'
+      );
+      btn.disabled = !canClaim;
+      row.append(btn);
+      box.append(row);
+    }
+
+    if (typeof ACHIEVEMENT_DEFS !== 'undefined') {
+      ACHIEVEMENT_DEFS.forEach(ach => {
+        const isClaimed = claimedList.includes(ach.id);
+        const canClaim = !isClaimed && (Number(stats.kills) || 0) >= ach.reqKills;
+        const r = document.createElement('div');
+        r.className = 'passive-chip' + (isClaimed ? ' is-on' : '');
+        r.innerHTML = `<div><strong>${ach.name}</strong> <small style="color:#64748b;">(${ach.reqKills} ตัว)</small><br><span style="color:#475569;">${ach.desc} · +${ach.rewardGold} G</span></div>`;
+        const b = itemButton(
+          isClaimed ? 'สำเร็จแล้ว' : (canClaim ? 'รับโบนัส' : 'ยังไม่ถึง'),
+          () => claimAchievementReward(ach.id),
+          canClaim ? '' : 'secondary'
+        );
+        b.disabled = !canClaim;
+        r.append(b);
+        box.append(r);
+      });
+    }
+
+    return box;
+  }
+
   function renderCharacterProgressionBox() {
     const box = $('charProgressionBox');
     const c = Game.c;
@@ -397,18 +510,26 @@
     const statBox = document.createElement('div');
     statBox.className = 'prog-box';
     const sh = document.createElement('h4');
-    sh.innerHTML = '<span>⚖️ Stat Reset & Preset</span><button class="mini secondary" type="button" onclick="applyStatReset()">🔄 รีเซ็ตสเตตัส</button>';
+    const sTitle = document.createElement('span');
+    sTitle.textContent = '⚖️ Stat Reset & Preset';
+    const resetBtn = itemButton('🔄 รีเซ็ตสเตตัส', () => applyStatReset(), 'secondary');
+    sh.append(sTitle, resetBtn);
     statBox.append(sh);
 
     const presetRow = document.createElement('div');
     presetRow.className = 'prog-row-btns';
     [1, 2].forEach(slot => {
+      const grp = document.createElement('div');
+      grp.className = 'preset-slot-group';
       const saved = c.statPresets[slot];
-      const lblLoad = saved ? `ใช้ Preset ${slot} (${saved.str}/${saved.sta}/${saved.dex}/${saved.int})` : `Preset ${slot} (ว่าง)`;
-      presetRow.append(
-        itemButton(lblLoad, () => loadStatPreset(slot), saved ? '' : 'secondary'),
-        itemButton(`เซฟ P${slot}`, () => saveStatPreset(slot), 'secondary')
-      );
+      const lblLoad = saved
+        ? `P${slot}: ${saved.str}/${saved.sta}/${saved.dex}/${saved.int}`
+        : `P${slot}: ว่าง`;
+      const applyBtn = itemButton(lblLoad, () => loadStatPreset(slot), saved ? '' : 'secondary');
+      applyBtn.disabled = !saved;
+      const saveBtn = itemButton('บันทึก', () => saveStatPreset(slot), 'secondary');
+      grp.append(applyBtn, saveBtn);
+      presetRow.append(grp);
     });
     statBox.append(presetRow);
     frag.append(statBox);
@@ -420,33 +541,55 @@
       const treeBox = document.createElement('div');
       treeBox.className = 'prog-box';
       const th = document.createElement('h4');
-      th.innerHTML = `<span>🌳 Skill Tree (Tank / DPS) · แต้มคงเหลือ: <b>${spAvail}</b></span><button class="mini secondary" type="button" onclick="resetSkillTreePoints()">รีเซ็ตทรี</button>`;
+      const tLeft = document.createElement('div');
+      tLeft.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+      const tLabel = document.createElement('span');
+      tLabel.textContent = '🌳 Skill Tree';
+      const ptsBadge = document.createElement('span');
+      ptsBadge.className = 'sp-pts-badge' + (spAvail > 0 ? ' has-pts' : '');
+      ptsBadge.textContent = `แต้มว่าง: ${spAvail}`;
+      tLeft.append(tLabel, ptsBadge);
+
+      const resetTreeBtn = itemButton('รีเซ็ตทรี', () => resetSkillTreePoints(), 'secondary');
+      th.append(tLeft, resetTreeBtn);
       treeBox.append(th);
 
       const grid = document.createElement('div');
       grid.className = 'tree-branch-grid';
       [
-        ['tank', '🛡️ สาย Tank'],
-        ['dps',  '⚔️ สาย DPS']
-      ].forEach(([brKey, brLabel]) => {
+        ['tank', '🛡️ สาย Tank', 'branch-tank'],
+        ['dps',  '⚔️ สาย DPS',  'branch-dps']
+      ].forEach(([brKey, brLabel, brClass]) => {
         const col = document.createElement('div');
-        col.className = 'tree-col';
+        col.className = 'tree-col ' + brClass;
         const brPts = (tree[brKey] || []).reduce((s, n) => s + Number(c.skillTree[n.id] || 0), 0);
         const colTitle = document.createElement('div');
         colTitle.className = 'tree-col-title';
-        colTitle.textContent = `${brLabel} (${brPts} แต้ม)`;
+        colTitle.innerHTML = `<span>${brLabel}</span><span>${brPts} pt</span>`;
         col.append(colTitle);
 
         (tree[brKey] || []).forEach(node => {
           const lv = Number(c.skillTree[node.id] || 0);
+          const isMax = lv >= node.maxLv;
           const lockedReq = brPts < (node.reqBranchPts || 0);
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'tree-node-btn';
-          btn.disabled = spAvail < 1 || lv >= node.maxLv || lockedReq;
+          btn.className = 'tree-node-btn' + (isMax ? ' maxed-node' : (lv > 0 ? ' active-node' : ''));
+          btn.disabled = spAvail < 1 || isMax || lockedReq;
           btn.onclick = () => upgradeSkillTreeNode(node.id);
-          const reqTxt = lockedReq ? ` · ต้องมีแต้มสาย ${node.reqBranchPts}` : '';
-          btn.innerHTML = `<strong>${node.name} Lv.${lv}/${node.maxLv}</strong><br><span style="color:#475569;">${node.desc(Math.max(1, lv))}${reqTxt}</span>`;
+
+          const topLine = document.createElement('div');
+          topLine.className = 'tree-node-top';
+          const nName = document.createElement('span');
+          nName.textContent = `${node.name} +${lv}`;
+          topLine.append(nName, buildSkillPips(lv, node.maxLv));
+
+          const descLine = document.createElement('div');
+          descLine.style.cssText = 'color:#475569;margin-top:2px;';
+          const reqTxt = lockedReq ? ` (ต้องมีแต้มสาย ${node.reqBranchPts})` : '';
+          descLine.textContent = `${node.desc(Math.max(1, lv))}${reqTxt}`;
+
+          btn.append(topLine, descLine);
           col.append(btn);
         });
         grid.append(col);
@@ -465,7 +608,7 @@
         const unlocked = (c.level || 1) >= ps.reqLv;
         const active = c.passives.includes(ps.id) && unlocked;
         const row = document.createElement('div');
-        row.className = 'passive-chip';
+        row.className = 'passive-chip' + (active ? ' is-on' : '');
         row.innerHTML = `<div><strong>${ps.name}</strong> <small style="color:#64748b;">(Lv.${ps.reqLv}+)</small><br><span style="color:#475569;">${ps.desc}</span></div>`;
         const btn = itemButton(
           !unlocked ? `Lv.${ps.reqLv}` : (active ? 'เปิดอยู่' : 'ปิดอยู่'),
@@ -510,7 +653,7 @@
       frag.append(psBox);
     }
 
+    frag.append(renderEndgameQuestsAndAchievements(c));
     box.replaceChildren(frag);
   }
-
 </script>

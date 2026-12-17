@@ -8,11 +8,11 @@ const QUESTS = [
 ];
 
 function findQuestRow_(userId) {
-  return readRows_('Quests').findIndex(function (r) { return r.userId === userId; });
+  return readRows_('Quests').findIndex(function (r) { return String(r.userId || r.user_id || '').trim() === String(userId).trim(); });
 }
 
 function readQuest_(userId) {
-  const row = readRows_('Quests').find(function (r) { return r.userId === userId; });
+  const row = readRows_('Quests').find(function (r) { return String(r.userId || r.user_id || '').trim() === String(userId).trim(); });
   if (!row) return { index: 0, progress: 0 };
   const idx = Math.max(0, Math.min(QUESTS.length - 1, Number(row.questIndex) || 0));
   return { index: idx, progress: Math.max(0, Number(row.progress) || 0) };
@@ -31,7 +31,7 @@ function claimQuest(token) {
     const quest = readQuest_(userId);
     const def = QUESTS[quest.index];
     if (quest.progress < def.goal) throw new Error('ยังทำเควสไม่ครบ');
-    const index = readRows_('Characters').findIndex(function (c) { return c.userId === userId; });
+    const index = readRows_('Characters').findIndex(function (c) { return String(c.userId || c.user_id || '').trim() === String(userId).trim(); });
     if (index < 0) throw new Error('ไม่พบตัวละคร');
     const goldCell = getSheet_('Characters')
       .getRange(index + 2, SHEETS.Characters.indexOf('gold') + 1);
